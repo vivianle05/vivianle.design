@@ -33,13 +33,15 @@
         </nav>
         <nav class="toc" aria-label="Sections">
           <ol>
-            <li><a href="#overview">Overview</a></li>
+            <li><a href="#context">Context</a></li>
+            <li><a href="#final-design">Final design</a></li>
             <li><a href="#problem">Problem</a></li>
             <li><a href="#research">Research</a></li>
             <li><a href="#plan">The plan</a></li>
             <li><a href="#explorations">Explorations</a></li>
-            <li><a href="#entry-point">The entry point</a></li>
-            <li><a href="#shipped">What was shipped</a></li>
+            <li><a href="#solution">Solution</a></li>
+            <li><a href="#entry-point">Entry point</a></li>
+            <li><a href="#final-flow">Final flow</a></li>
             <li><a href="#reflection">Reflection</a></li>
           </ol>
         </nav>
@@ -57,9 +59,9 @@
     </section>
 
       <dl class="meta cs-text">
-        <div><dt>Role</dt><dd>Lead Product Designer</dd></div>
+        <div><dt>Role</dt><dd>Product Designer</dd></div>
         <div><dt>Timeline</dt><dd>July – August 2026</dd></div>
-        <div><dt>Team</dt><dd>2 Developers<br>1 Product Manager</dd></div>
+        <div><dt>Team</dt><dd>1 Product Manager<br>2 Engineers</dd></div>
         <div><dt>Scope</dt><dd>Product Design<br>Product Strategy</dd></div>
       </dl>
 
@@ -71,41 +73,47 @@
 
       <div class="cs-layout">
         <article class="prose">
-          <section id="overview">
-            <h2><small>01 · Overview</small>What is FloProtect?</h2>
-            <p>FloProtect Plan is an additional layer of protection for Moen Flo Shutoff users. For $5 per month, those with this optional protection plan gain access to a five-year extended warranty and a water damage deductible guarantee.</p>
+          <section id="context">
+            <h2><small>01 · Context</small>FloProtect is a monthly subscription safeguarding thousands of users from the aftermath of home water damage.</h2>
+            <p>The subscription is an additional layer of protection for Moen Flo Shutoff users. For $5 per month, those with this optional protection plan gain access to a five-year extended warranty and a water damage deductible guarantee.</p>
             <figure>
               <img src="../assets/images/floprotect/overview.jpg" alt="FloProtect marketing page: “Protect your home from the unexpected with FloProtect”, $5 per month">
             </figure>
           </section>
 
+          <section id="final-design">
+            <!-- Title still to write on the board -->
+            <h2><small>02 · Final design solution</small>Title</h2>
+            <figure>
+              <div class="placeholder">Image: the 3 points of entry into FloProtect<br>16:8</div>
+            </figure>
+          </section>
+
           <section id="problem">
-            <h2><small>02 · Problem</small>Subscription access was not visible in the Moen Flo app...</h2>
-            <p>Users needed to navigate to an external user portal to get access to the FloProtect subscription (under ANOTHER account login!) offered for Moen Flo devices (used to be Flo by Moen).</p>
+            <h2><small>03 · Problem</small>Subscription access was fragmented across multiple touchpoints.</h2>
+            <p>With the recent migration to the Moen Flo app, users could not easily manage their subscription from the app. Users needed to go to a separate website dashboard, requiring additional login to see their subscription status.</p>
             <p><strong>This feature was a priority to retain revenue coming in from existing and potentially new subscriptions.</strong></p>
             <figure>
               <div class="placeholder">Image: the old user portal<br>16:8</div>
             </figure>
-
-            <h3>...but there were restrictions with in-app management.</h3>
-            <p>Apple and Android have different regulations and rules for conducting end-to-end in-app subscription management - which is why Moen Flo avoided this in the first place. Although Android was more flexible, Apple charges a 30% commission fee, which meant a dip into raw revenue from FloProtect subscription purchases.</p>
           </section>
 
           <section id="research">
-            <h2><small>03 · Research</small>I researched the limitations of subscription management on iOS and Android...</h2>
+            <h2><small>04 · Research</small>I researched several in-app and external subscription flows...</h2>
             <figure>
               <img src="../assets/images/floprotect/research.png" alt="Competitive analysis board comparing subscription screens in Spotify, YouTube, NYT, Claude, ChatGPT, Lyft, Vocabulary and Netflix">
             </figure>
 
-            <h3>...and found 3 key limitations</h3>
-            <p>Apple and Android have different regulations and rules for conducting end-to-end subscription management in-app. This comes with fees which means looking into legal constraints and identifying the features that could actually be shown in the app to users.</p>
-            <figure>
-              <div class="placeholder">Image: the 3 key limitations<br>16:8</div>
-            </figure>
+            <h3>...but also discovered 2 key limitations with my PM and engineers.</h3>
+            <ul>
+              <li>Stripe was being used as the main tracking platform for subscriptions and general revenue.</li>
+              <li>Apple has a 30% commission fee for managing in-app subscriptions, which means 30% less profit for Moen.</li>
+            </ul>
           </section>
 
           <section id="plan">
-            <h2><small>04 · The plan</small>How did we approach this implementation?</h2>
+            <!-- The board still has "Title / Description" here; this is the earlier plan -->
+            <h2><small>05 · The plan</small>How did we approach this implementation?</h2>
             <p>Because this was an end-to-end experience being migrated from the Flo by Moen user portal, we approached this from a total of 5 phases of implementation to work with the constraints of development.</p>
             <ul>
               <li><strong>P1.</strong> Ability for subscribers to view FloProtect</li>
@@ -117,62 +125,63 @@
           </section>
 
           <section id="explorations">
-            <h2><small>05 · Explorations</small>Exploration 1: In-app subscription management</h2>
-            <p>Users needed to navigate to an external URL to get access to the FloProtect subscription (under another account login) offered for Moen Flo devices. This feature was a priority to retain revenue coming in from existing and potentially new subscriptions.</p>
+            <h2><small>06 · Exploration</small>Exploration 1: Subscription management in-app only</h2>
+            <p>The Moen Flo app supports both Android and iOS platforms. While Android had few limitations with pure in-app management, Apple charges a 30% commission fee for any subscriptions purchased with apps through the App Store.</p>
             <figure>
               <div class="placeholder">Image: exploration 1<br>16:8</div>
             </figure>
-            <blockquote>...but there are restrictions with in-app subscription management.</blockquote>
 
-            <h3>Exploration 2: Continued use of user portal</h3>
-            <p>Users needed to navigate to an external URL to get access to the FloProtect subscription (under another account login) offered for Moen Flo devices. This feature was a priority to retain revenue coming in from existing and potentially new subscriptions.</p>
+            <h3>Exploration 2: Maintaining the user portal</h3>
+            <p>Keeping the user portal would mean requiring the user to use a double-login process, which was a key friction point in the first place.</p>
             <figure>
               <div class="placeholder">Image: exploration 2<br>16:8</div>
             </figure>
-            <blockquote>...but this required users to remember an additional login.</blockquote>
 
             <h3>Exploration 3: Stripe Integration</h3>
-            <p>Users needed to navigate to an external URL to get access to the FloProtect subscription (under another account login) offered for Moen Flo devices. This feature was a priority to retain revenue coming in from existing and potentially new subscriptions.</p>
+            <p>Along with the PM, we discovered that Stripe would be the main host for collecting subscribers and revenue. Looking further into Stripe’s API, there was a potential avenue to deep-link users directly to the payment flow while avoiding Apple’s commission fee.</p>
             <figure>
               <div class="placeholder">Image: exploration 3<br>16:8</div>
             </figure>
-            <blockquote>This is what I handed off to developers!</blockquote>
+          </section>
 
-            <h3>Solution: Handing off management to an organized platform for revenue purposes and easy in-app access</h3>
-            <p>We needed a way to handle both subscription and payments all in one place so Stripe integration was the best option. Although that meant taking the 2% hit from Apple, in the long-run being able to have metrics and an overview on revenue was easier to manage.</p>
+          <section id="solution">
+            <h2><small>07 · Solution</small>Removing user friction by deep-linking directly to subscription purchase</h2>
+            <p>To avoid Apple’s 30% commission fee and integrate Stripe’s revenue capabilities, I designed a flow that would deep-link users directly to the Stripe subscription page and back to the app. This would allow users to remain mostly in the app without having to worry about a double-login on another webpage.</p>
             <figure>
               <div class="placeholder">Image: the solution<br>16:8</div>
             </figure>
           </section>
 
           <section id="entry-point">
-            <h2><small>06 · The entry point</small>Where can users access their FloProtect subscription now?</h2>
-            <p>Users can now access their subscription directly in the app and see their status. Devices are organized by location-level so one subscription applies to all devices at one location.</p>
+            <h2><small>08 · Entry point</small>Where do users go to find their FloProtect subscription?</h2>
+            <p>Depending on whether a user is an existing or new user, they will be directed to 1 of 2 entry points.</p>
+            <ol>
+              <li>Status card to manage</li>
+              <li>Information screen to activate</li>
+            </ol>
+
+            <h3>Existing users</h3>
             <figure>
-              <div class="placeholder">Image: where the subscription lives in the app<br>16:8</div>
+              <div class="placeholder">Image: status card to manage<br>16:8</div>
             </figure>
 
             <h3>New users</h3>
             <figure>
-              <div class="placeholder">Image: flow for new users<br>16:8</div>
-            </figure>
-
-            <h3>Existing users</h3>
-            <figure>
-              <div class="placeholder">Image: flow for existing users<br>16:8</div>
+              <div class="placeholder">Image: information screen to activate<br>16:8</div>
             </figure>
           </section>
 
-          <section id="shipped">
-            <h2><small>07 · What was shipped</small>Finally removing the user portal</h2>
-            <p>Users can now access their subscription directly in the app and see their status. Devices are organized by location-level so one subscription applies to all devices at one location.</p>
+          <section id="final-flow">
+            <!-- Title and description still to write on the board -->
+            <h2><small>09 · Final flow</small>Title</h2>
+            <p>Description</p>
             <figure>
-              <div class="placeholder">Image: shipped screens<br>16:8</div>
+              <div class="placeholder">Image: the final flow<br>16:8</div>
             </figure>
           </section>
 
           <section id="reflection">
-            <h2><small>08 · Reflection</small>What I learned</h2>
+            <h2><small>10 · Reflection</small>What I learned</h2>
             <h3>A simple flow turned into something more complex</h3>
             <p>Step 1: Go to the app + Step 2: Click subscribe. That’s how easy it should be for the user. What that means for me is navigating the complexities under the hood so the experience stays that simple.</p>
             <h3>Working around technical constraints</h3>
