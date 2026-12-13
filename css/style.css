@@ -368,6 +368,7 @@ p { margin: 0 0 1em; }
 }
 
 figure { margin: 40px 0; }
+.prose figure.stack img + img { margin-top: 16px; }
 
 /* Interactive prototype embedded in a case study */
 .prototype iframe {
