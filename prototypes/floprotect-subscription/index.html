@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add("embed");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Prototype: FloProtect subscription in Moen Flo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!--
+    Clickable prototype of FloProtect in the Moen Flo app.
+    Figma: NEW-PORTFOLIO "phone/device offline" (app screens) and
+           FBIN-DESIGN-PT-1 Account (1:3770), cancel flow (55:94187), renewal flow (55:94181).
+
+    Flow:  Account → FloProtect Subscription → choose a location →
+             active   → status card → Manage Subscription → Stripe billing (in-app browser)
+                          · active subscription:    Cancel → review → reason → confirmed
+                          · cancelling subscription: Don't cancel → renew → renewing → confirmed
+                          Stripe does NOT send the user back to the app; they tap
+                          "Return to Flo Technologies, Inc." or "◀ Moen Flo".
+             inactive → Activate FloProtect → Stripe checkout (stand-in, no Figma screens yet)
+                          → deep-links straight back to the status card.
+  -->
+  <style>
+    :root {
+      --bg: #1b365d;
+      --card: #2c4872;
+      --card-btn: #3a5784;
+      --line: rgba(255, 255, 255, .12);
+      --text: #ffffff;
+      --text-2: #a0aaba;
+      --link: #b9d4ff;
+      --accent: #65acff;
+      --ok-bg: #2e6a70;
+      --ok: #8ff0c3;
+      --navy: #1b2f55;
+      --stripe-line: #e3e8ee;
+      --stripe-text: #30313d;
+      --stripe-muted: #6a7383;
+      --success: #24a36b;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: grid; place-items: center; gap: 20px; padding: 32px 16px;
+      background: #eef2f8; font-family: var(--font); color: #1d1d1f;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+
+    /* ---------- Phone ---------- */
+    .device {
+      position: relative; width: 402px; height: 874px; flex: none;
+      border-radius: 62px; padding: 12px; background: #1a1a1c;
+      box-shadow: 0 0 0 2px #8e9198, 0 0 0 5px #c9ccd2, 0 30px 60px -20px rgba(27, 54, 93, .45);
+    }
+    .phone { position: relative; height: 100%; overflow: hidden; border-radius: 50px; clip-path: inset(0 round 50px); isolation: isolate; background: var(--bg); color: var(--text); }
+    .island { position: absolute; z-index: 60; top: 11px; left: 50%; width: 122px; height: 35px; margin-left: -61px; border-radius: 20px; background: #000; }
+    .status {
+      position: absolute; z-index: 55; top: 0; left: 0; right: 0; height: 54px;
+      display: flex; align-items: center; justify-content: space-between; padding: 6px 32px 0 42px;
+      font-size: 17px; font-weight: 600; transition: color .3s;
+    }
+    .status svg { height: 13px; }
+    .status .time { position: relative; pointer-events: none; }
+    /* iOS "◀ Moen Flo" link back to the app, shown while in the browser */
+    .status .back-app { position: absolute; left: 30px; top: 37px; display: none; font-size: 11px; font-weight: 500; }
+    .phone.in-browser .status { color: #000; }
+    .phone.in-browser .status .back-app { display: block; }
+
+    /* ---------- App screens (iOS push) ---------- */
+    .screen {
+      position: absolute; inset: 0; padding-top: 54px; background: var(--bg);
+      transition: transform .45s cubic-bezier(.32, .72, 0, 1), opacity .45s;
+    }
+    .screen[data-pos="right"] { transform: translateX(100%); }
+    .screen[data-pos="left"] { transform: translateX(-30%); opacity: .6; }
+    .nav { position: relative; height: 68px; display: flex; align-items: center; justify-content: center; padding: 0 16px; }
+    .nav h1 { margin: 0; font-size: 17px; font-weight: 600; }
+    .circle-btn {
+      position: absolute; left: 16px; top: 12px; width: 44px; height: 44px; border-radius: 50%;
+      display: grid; place-items: center; background: rgba(120, 120, 128, .45);
+    }
+    .circle-btn svg { width: 22px; height: 22px; }
+    .body { padding: 16px 16px 130px; height: calc(100% - 68px); overflow-y: auto; scrollbar-width: none; }
+    .body::-webkit-scrollbar { display: none; }
+
+    /* Account (settings) */
+    #settings .body { height: calc(100% - 68px); padding-top: 4px; }
+    .large-title { margin: 0 0 20px; font-size: 34px; font-weight: 700; letter-spacing: .01em; }
+    .group { border-radius: 18px; background: var(--card); padding: 0 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+    .group + .group { margin-top: 24px; }
+    .row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 78px; text-align: left; }
+    .row + .row { border-top: 1px solid var(--line); }
+    .row.short { min-height: 62px; }
+    .icon { position: relative; flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, .16); }
+    .icon svg { width: 16px; height: 16px; }
+    .icon.big { width: 40px; height: 40px; }
+    .icon.is-on::after { content: ""; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: #34c759 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2 5 8l4-4.5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 9px no-repeat; }
+    .row-text { flex: 1; display: grid; gap: 3px; }
+    .row-text b { font-size: 17px; font-weight: 500; }
+    .row-text span { font-size: 14px; color: var(--text-2); }
+    .chev { flex: none; width: 18px; height: 18px; color: var(--text-2); }
+    .units { color: var(--text-2); font-size: 17px; display: flex; align-items: center; gap: 6px; }
+    .logout { display: block; width: 100%; height: 56px; margin-top: 24px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .06); font-size: 17px; font-weight: 600; }
+    .version { margin: 20px 0 0; text-align: center; font-size: 14px; color: var(--text-2); }
+
+    /* Guide: a pulsing marker on the next thing to tap */
+    .has-hint { position: relative; }
+    .hint { --hint: var(--accent); position: absolute; z-index: 3; top: 50%; right: 18px; width: 12px; height: 12px; margin-top: -6px;
+            border-radius: 50%; background: var(--hint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hint) 30%, transparent); pointer-events: none; }
+    .hint::before, .hint::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--hint);
+            animation: ping 1.6s cubic-bezier(0, 0, .2, 1) infinite; }
+    .hint::after { animation-delay: .8s; }
+    @keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.4); opacity: 0; } }
+    .hint--row { right: 34px; }                                   /* before the chevron */
+    .hint--center { right: auto; left: 50%; margin-left: -6px; }  /* small round buttons */
+    .hint--after { right: -22px; }                                /* after a text link */
+    .browser .hint { --hint: #2b7de9; }
+    /* "Click here to start" callout on the first step */
+    .hint-label {
+      position: absolute; bottom: calc(100% + 12px); right: -14px; padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+      background: #fff; color: #1b2c45; font-size: 13px; font-weight: 600; line-height: 1;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .25); animation: bob 1.6s ease-in-out infinite;
+    }
+    .hint-label::after { content: ""; position: absolute; top: 100%; right: 16px; border: 6px solid transparent; border-top-color: #fff; }
+    @keyframes bob { 50% { transform: translateY(-3px); } }
+
+    /* Location list */
+    .intro { margin: 0 0 12px; font-size: 17px; font-weight: 600; line-height: 22px; }
+
+    /* Active status card */
+    .where { margin: 0 0 12px 4px; font-size: 14px; color: var(--text-2); }
+    .status-card { border-radius: 20px; background: var(--card); padding: 4px 16px 16px; }
+    .status-card .head { display: flex; align-items: center; justify-content: space-between; height: 56px; border-bottom: 1px solid var(--line); }
+    .brand-s { display: flex; align-items: center; gap: 4px; font-size: 16px; }
+    .brand-s svg { width: 14px; height: 16px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 16px; background: var(--ok-bg); color: var(--ok); font-size: 14px; font-weight: 600; }
+    .pill svg { width: 16px; height: 16px; }
+    .pill.off { background: #45597a; color: #e3e8f0; } /* Inactive: Figma 55:93877, dark theme */
+    .kv { display: flex; justify-content: space-between; height: 54px; align-items: center; font-size: 17px; }
+    .kv + .kv { border-top: 1px solid var(--line); }
+    .kv span:last-child { color: var(--text-2); }
+    .btn-soft { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; margin-top: 8px; border-radius: 12px; background: var(--card-btn); color: var(--link); font-size: 17px; font-weight: 600; }
+    .btn-soft svg, .btn-white svg { width: 17px; height: 17px; }
+
+    /* Activate */
+    .hero { text-align: center; padding: 0 4px; }
+    .logo { display: inline-flex; align-items: center; gap: 8px; font-size: 30px; letter-spacing: -.01em; }
+    .logo svg { width: 24px; height: 27px; }
+    .logo sup { font-size: 14px; margin-left: -6px; }
+    .hero h2 { margin: 18px 0 14px; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+    .hero p { margin: 0; font-size: 19px; line-height: 24px; color: #d3dcea; }
+    .offer { margin-top: 32px; border-radius: 16px; background: var(--card); padding: 16px; }
+    .item { display: grid; grid-template-columns: 24px 1fr; gap: 8px; }
+    .item + .item { margin-top: 16px; }
+    .item svg { width: 20px; height: 20px; margin-top: 1px; color: var(--accent); }
+    .item b { display: block; font-size: 17px; font-weight: 600; line-height: 22px; color: #e1e8f3; }
+    .item span { display: block; margin-top: 4px; font-size: 15px; line-height: 22px; color: #c7d1e0; }
+    .btn-white { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; margin-top: 18px; border-radius: 8px; background: #fff; color: #1b2c45; font-size: 17px; font-weight: 600; }
+    .price { margin: 12px 0 0; text-align: center; font-size: 15px; color: #c7d1e0; }
+    .fine { margin: 32px 0 0; font-size: 13px; line-height: 20px; color: #94a3b8; }
+    .fine + .fine { margin-top: 8px; }
+
+    /* Tab bar */
+    .tabs {
+      position: absolute; z-index: 20; left: 24px; right: 24px; bottom: 26px; height: 62px;
+      display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-radius: 31px;
+      background: rgba(20, 30, 46, .82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+    }
+    .tab { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 27px; font-size: 10px; font-weight: 500; }
+    .tab svg { width: 24px; height: 24px; }
+    .tab.is-on { background: rgba(255, 255, 255, .1); color: var(--accent); }
+    .tab em { position: absolute; top: 4px; left: 54%; min-width: 17px; height: 17px; border-radius: 9px; background: #ff3b30; color: #fff; font: 600 11px/17px var(--font); font-style: normal; text-align: center; }
+
+    /* ---------- In-app browser (Stripe) ---------- */
+    .browser {
+      position: absolute; inset: 0; z-index: 40; background: #fff; color: var(--stripe-text);
+      transform: translateY(calc(100% + 4px)); visibility: hidden;
+      transition: transform .5s cubic-bezier(.32, .72, 0, 1), visibility 0s .5s;
+    }
+    .phone.in-browser .browser { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.32, .72, 0, 1); }
+    .page { position: absolute; inset: 0; padding: 70px 22px 110px; overflow-y: auto; scrollbar-width: none; font-size: 14px; display: none; }
+    .page::-webkit-scrollbar { display: none; }
+    .page.is-on { display: block; animation: fade .25s; }
+    @keyframes fade { from { opacity: 0; } }
+    .return { display: inline-flex; align-items: center; gap: 4px; margin-top: 18px; font-size: 12px; color: var(--stripe-text); }
+    .return svg { width: 12px; height: 12px; }
+    .moen { display: flex; align-items: baseline; margin-top: 10px; font-size: 30px; font-weight: 800; letter-spacing: .02em; line-height: 1; color: var(--navy); }
+    .moen span { margin-left: 9px; color: #3aa1e6; }
+    .crumbs { display: flex; align-items: center; gap: 10px; margin-top: 42px; font-size: 12px; color: var(--stripe-muted); }
+    .crumbs b { font-weight: 400; color: var(--stripe-text); }
+    .crumbs svg { width: 10px; height: 10px; }
+    .p-title { margin: 26px 0 22px; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: #1a1b25; }
+    .label { margin: 50px 0 34px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+    .p-title + .label { margin: 0 0 14px; }
+    .plan { font-size: 16px; }
+    .amount { margin-top: 4px; font-size: 19px; font-weight: 600; }
+    .note { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--stripe-text); }
+    .note-icon { display: flex; align-items: center; gap: 6px; }
+    .note-icon svg { width: 12px; height: 12px; color: var(--stripe-muted); }
+    .card-ref { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+    .card-ref svg { width: 11px; height: 11px; color: var(--stripe-muted); }
+    .visa { display: inline-grid; place-items: center; width: 14px; height: 10px; border-radius: 2px; background: #1a1fd6; color: #fff; font-size: 5px; font-weight: 800; font-style: italic; }
+    .visa.lg { width: 26px; height: 22px; border-radius: 3px; font-size: 8px; }
+    .cancels { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; padding: 1px 5px; border: 1px solid #c9d4e6; border-radius: 4px; background: #f5f8fd; font-size: 10px; color: #3d4d6a; }
+    .cancels svg { width: 9px; height: 9px; }
+    .b-outline { display: block; width: 100%; height: 34px; margin-top: 16px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px var(--stripe-line), 0 1px 2px rgba(0, 0, 0, .06); font-size: 13px; font-weight: 500; }
+    .b-primary { position: relative; display: grid; place-items: center; width: 100%; height: 36px; margin-top: 28px; border-radius: 6px; background: var(--navy); color: #fff; font-size: 13px; font-weight: 500; transition: background .3s; }
+    .b-primary + .b-outline { margin-top: 12px; }
+    .b-primary.is-busy::after { content: ""; position: absolute; right: 12px; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #fff; border-right-color: transparent; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .b-primary.is-done { background: var(--success); }
+    .b-primary.is-done svg { width: 18px; height: 18px; }
+    .b-primary:disabled, .b-outline:disabled { cursor: default; }
+    .b-outline:disabled { color: #a3acb9; }
+    .methods { margin: 32px 0 0; padding: 0; list-style: none; }
+    .methods li { display: flex; align-items: center; gap: 8px; padding: 9px 0; font-size: 13px; }
+    .methods li small { display: block; font-size: 10px; color: var(--stripe-muted); }
+    .methods li div { flex: 1; }
+    .default { padding: 1px 6px; border-radius: 4px; background: #ebeef1; font-size: 10px; color: var(--stripe-muted); }
+    .methods .more { color: var(--stripe-muted); letter-spacing: 1px; }
+
+    /* Reason sheet (cancel flow) */
+    .dim { position: absolute; inset: 0; z-index: 5; background: rgba(150, 168, 194, .55); opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .reasons {
+      position: absolute; z-index: 6; left: 0; right: 0; bottom: 92px; padding: 14px 14px 10px;
+      border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 -8px 24px rgba(0, 0, 0, .12);
+      transform: translateY(calc(100% + 100px)); transition: transform .4s cubic-bezier(.32, .72, 0, 1);
+    }
+    .browser.asking .dim { opacity: 1; pointer-events: auto; }
+    .browser.asking .reasons { transform: none; }
+    .reasons header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 12px; font-weight: 600; }
+    .reasons header svg { width: 14px; height: 14px; }
+    .reasons button.reason { display: block; width: 100%; padding: 7px 0; text-align: left; font-size: 11px; }
+
+    /* Safari bottom bar */
+    .safari { position: absolute; z-index: 8; left: 0; right: 0; bottom: 0; height: 92px; display: flex; align-items: flex-start; gap: 10px; padding: 14px 20px 0; background: linear-gradient(transparent, #fff 30%); }
+    .safari .round { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+    .safari .round svg { width: 16px; height: 16px; }
+    .safari .round:disabled { color: #c7c7cc; cursor: default; }
+    .url { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 34px; border-radius: 17px; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); font-size: 13px; font-weight: 500; color: #000; }
+    .url svg { width: 13px; height: 13px; }
+
+    .toast {
+      position: absolute; z-index: 70; left: 16px; right: 16px; top: 60px; display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px; border-radius: 16px; background: rgba(255, 255, 255, .97); color: #1d1d1f; font-size: 15px; font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
+      transform: translateY(calc(-100% - 90px)); transition: transform .45s cubic-bezier(.32, .72, 0, 1);
+    }
+    .toast.is-on { transform: none; }
+    .toast svg { flex: none; width: 20px; height: 20px; color: #34c759; }
+    .toast.info svg { color: #8e8e93; }
+
+    /* ---------- Around the phone ---------- */
+    .help { max-width: 420px; text-align: center; font-size: 14px; line-height: 20px; color: #5b6472; }
+    .help p { margin: 0; }
+    .help button { margin-top: 10px; padding: 8px 16px; border-radius: 18px; background: #fff; color: #1b365d; font-weight: 500; box-shadow: 0 0 0 1px #d6dce6; }
+
+    /* Embedded in a case study (index.html?embed): no page colour, no instructions */
+    html.embed body { background: transparent; padding: 24px 16px 16px; gap: 32px; align-content: center; }
+    html.embed .help p { display: none; }
+    html.embed .help button { margin-top: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .screen, .browser, .toast, .dim, .reasons { transition: none; }
+      .page.is-on { animation: none; }
+      .hint::before, .hint::after { animation: none; opacity: 0; }
+      .hint-label { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="device">
+    <div class="phone" id="phone">
+      <div class="island"></div>
+      <div class="status">
+        <span class="time">9:41</span>
+        <button class="back-app" type="button" data-action="return">◀ Moen Flo</button>
+        <svg viewBox="0 0 72 13" fill="currentColor" aria-hidden="true"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><path d="M33 3.2a9 9 0 0 1 12 0l-1.4 1.5a7 7 0 0 0-9.2 0zM35.4 5.8a5.5 5.5 0 0 1 7.2 0l-1.4 1.5a3.5 3.5 0 0 0-4.4 0zM39 12l-2.2-2.4a3 3 0 0 1 4.4 0z"/><rect x="51" y="1" width="19" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="53" y="3" width="15" height="7" rx="2"/></svg>
+      </div>
+
+      <!-- Account (Settings) -->
+      <section class="screen" id="settings" aria-label="Account">
+        <div class="nav">
+          <button class="circle-btn" type="button" aria-label="Menu" data-action="na"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
+        </div>
+        <div class="body">
+          <h1 class="large-title">Account</h1>
+          <div class="group">
+            <button class="row" type="button" data-action="na">
+              <span class="icon big"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 2.7-5 6-5s6 2 6 5z"/></svg></span>
+              <span class="row-text"><b>Sam Smith</b><span>Email, Password, Phone Number</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="group">
+            <button class="row" type="button" data-action="locations">
+              <span class="icon"><svg viewBox="0 0 16 16"><path d="M8 1 2.5 3v4.2C2.5 10.8 4.8 13.6 8 15c3.2-1.4 5.5-4.2 5.5-7.8V3z" fill="#fff"/><path d="M8 4.2 5 5.3v2.1c0 2 1.2 3.5 3 4.3 1.8-.8 3-2.3 3-4.3V5.3z" fill="#2c4872"/></svg></span>
+              <span class="row-text"><b>FloProtect Subscription</b><span>Your plan and benefits</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"/></svg>
+            </button>
+            <button class="row" type="button" data-action="na">
+              <span class="icon"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm1.5 3v1.2h5V5zm0 2.6v1.2h5V7.6zm0 2.6v1.2h5v-1.2z"/></svg></span>
+              <span class="row-text"><b>Insurance Letter</b><span>Proof of protection for your home</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="group">
+            <button class="row" type="button" data-action="na">
+              <span class="icon"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5c0 3.3 4.5 8.5 4.5 8.5s4.5-5.2 4.5-8.5A4.5 4.5 0 0 0 8 1.5zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4z"/></svg></span>
+              <span class="row-text"><b>Homes</b><span>Add or edit homes for your devices</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"/></svg>
+            </button>
+            <button class="row" type="button" data-action="na">
+              <span class="icon"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zm-1 9.4L4.3 8.2l1.1-1.1L7 8.7l3.6-3.6 1.1 1.1z"/></svg></span>
+              <span class="row-text"><b>Protect</b><span>Extra features to protect your home</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"/></svg>
+            </button>
+            <button class="row" type="button" data-action="na">
+              <span class="icon"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5a4.8 4.8 0 0 0-2.8 8.7c.4.3.6.7.6 1.2v.6h4.4v-.6c0-.5.2-.9.6-1.2A4.8 4.8 0 0 0 8 1.5zM6 13h4v.5a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 6 13.5z"/></svg></span>
+              <span class="row-text"><b>Smart Integrations</b><span>Connect to Alexa or Google</span></span><svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="group">
+            <button class="row short" type="button" data-action="na">
+              <span class="icon"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5.2" height="7" rx="1"/><rect x="8.8" y="2" width="5.2" height="4" rx="1"/><rect x="2" y="10.6" width="5.2" height="3.4" rx="1"/><rect x="8.8" y="7.6" width="5.2" height="6.4" rx="1"/></svg></span>
+              <span class="row-text"><b>Units</b></span><span class="units">Imperial <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 3-3 3 3M3 10l3 3 3-3"/></svg></span>
+            </button>
+          </div>
+          <button class="logout" type="button" data-action="na">Log Out</button>
+          <p class="version">Version: 3.46.0.6926</p>
+        </div>
+      </section>
+
+      <!-- 3. Choose a location -->
+      <section class="screen" id="list" data-pos="right" aria-label="Choose a location">
+        <div class="nav">
+          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <h1>FloProtect Subscription</h1>
+        </div>
+        <div class="body">
+          <p class="intro">Select a location to view your subscription status details:</p>
+          <div class="group" id="locations"></div>
+        </div>
+      </section>
+
+      <!-- 2. Active subscriber -->
+      <section class="screen" id="active" data-pos="right" aria-label="Subscription status">
+        <div class="nav">
+          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <h1>FloProtect Subscription</h1>
+        </div>
+        <div class="body">
+          <p class="where" data-name></p>
+          <div class="status-card">
+            <div class="head">
+              <span class="brand-s"><svg viewBox="0 0 14 16"><path d="M7 0 0 2.6v5C0 11.6 3 14.8 7 16c4-1.2 7-4.4 7-8.4v-5z" fill="#009ed7"/><path d="m4 8 2 2 4-4.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>FloProtect™</span>
+              <span class="pill" data-pill>Active <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="m5.2 8.2 1.9 1.8 3.7-4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
+            <div class="kv"><span>Customer Since</span><span data-since></span></div>
+            <div class="kv"><span data-next-label>Next Billing Date</span><span data-next></span></div>
+            <button class="btn-soft" type="button" data-action="manage">Manage Subscription <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h6v6M16 2 8.5 9.5M14 11v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1. Not subscribed yet -->
+      <section class="screen" id="inactive" data-pos="right" aria-label="Activate FloProtect">
+        <div class="nav">
+          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <h1>FloProtect Subscription</h1>
+        </div>
+        <div class="body">
+          <div class="hero">
+            <span class="logo"><svg viewBox="0 0 14 16"><path d="M7 0 0 2.6v5C0 11.6 3 14.8 7 16c4-1.2 7-4.4 7-8.4v-5z" fill="#009ed7"/><path d="m4 8 2 2 4-4.2" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>FloProtect<sup>™</sup></span>
+            <h2>Peace of mind, covered</h2>
+            <p>Unlock an extra layer of protection to prevent unexpected water damage</p>
+          </div>
+          <div class="offer">
+            <div class="item">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="m6.6 10.2 2.3 2.2 4.5-4.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <div><b>Up to $5,000 of your insurance deductible covered</b><span>We help provide additional coverage if unexpected water damage occurs.¹</span></div>
+            </div>
+            <div class="item">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="11" r="6"/><circle cx="9" cy="11" r="2.2"/><path d="M13 7l4-4M14.5 3H17v2.5"/></svg>
+              <div><b>5-year Extended Warranty</b><span>Extend your Flo Shutoff warranty to 5 years.²</span></div>
+            </div>
+            <button class="btn-white" type="button" data-action="activate">Activate FloProtect <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h6v6M16 2 8.5 9.5M14 11v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/></svg></button>
+            <p class="price">$5 per month • Cancel anytime</p>
+          </div>
+          <p class="fine">¹You must have your MicroLeak Test Drip Sensitivity set to Most Sensitive to be eligible for the deductible guarantee.</p>
+          <p class="fine">²Restrictions apply to users who purchase FloProtect after their Moen 1 Year Limited Warranty ends.</p>
+        </div>
+      </section>
+
+      <nav class="tabs" aria-label="Tabs">
+        <span class="tab"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 11h2.7v9h5.3v-5.5h3V20h5.3v-9h2.7z"/></svg>Home</span>
+        <span class="tab"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.4c0 2.5 1.3 4.7 3.4 6.2L4.6 21l3.9-2.2c1.1.3 2.3.5 3.5.5 5.5 0 10-3.8 10-8.4S17.5 3 12 3zM7.5 12.6a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4.5 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4.5 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z"/></svg>Support</span>
+        <span class="tab"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-5.5V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5.5L3 18.5V19h18v-.5z"/></svg>Alerts<em>3</em></span>
+        <span class="tab is-on"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21c0-4.4 4-7.5 9-7.5s9 3.1 9 7.5z"/></svg>Account</span>
+      </nav>
+
+      <!-- In-app browser: Stripe pages -->
+      <div class="browser" id="browser" aria-label="Stripe" inert>
+        <!-- Billing home (cancel + renewal flows start here) -->
+        <div class="page" data-page="billing"></div>
+        <!-- Cancel: review your changes -->
+        <div class="page" data-page="cancel"></div>
+        <!-- Renew your subscription -->
+        <div class="page" data-page="renew"></div>
+        <!-- Checkout (stand-in: no Figma screens yet) -->
+        <div class="page" data-page="checkout"></div>
+
+        <div class="dim" data-action="close-reasons"></div>
+        <div class="reasons" role="dialog" aria-label="Reason">
+          <header><span>Reason</span><button type="button" aria-label="Close" data-action="close-reasons"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m3 3 8 8M11 3l-8 8"/></svg></button></header>
+          <button class="reason" type="button" data-action="reason">It’s too expensive</button>
+          <button class="reason" type="button" data-action="reason">I found an alternative</button>
+          <button class="reason" type="button" data-action="reason">I no longer need it</button>
+          <button class="reason" type="button" data-action="reason">Other reason</button>
+        </div>
+
+        <div class="safari">
+          <button class="round" type="button" aria-label="Back" data-action="page-back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 3-5 5 5 5"/></svg></button>
+          <span class="url"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="10" height="7" rx="1"/><path d="M4.5 12h5"/></svg><span data-host>billing.stripe.com</span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M11.5 7A4.5 4.5 0 1 1 10 3.6M10.5 1.5V4H8"/></svg></span>
+          <span class="round" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg></span>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 1a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1.2 13L4.6 9.9l1.4-1.4 2.8 2.8 5.2-5.3 1.4 1.4z"/></svg><span></span></div>
+    </div>
+  </div>
+
+  <div class="help">
+    <p>Start on Account and tap FloProtect Subscription. Active locations open the status card, inactive ones the activate screen. From the status card, Manage Subscription opens Stripe, where you can cancel and then renew.</p>
+    <button type="button" id="reset">Restart Demo</button>
+  </div>
+
+  <script>
+    const START = [
+      { name: "Downstairs Lab", state: "inactive" },
+      { name: "Flo & Detector", state: "inactive" },
+      { name: "Unit 102", state: "inactive" },
+      { name: "Log Cabin", state: "active", since: new Date(2026, 2, 12) },
+    ];
+    // state: inactive | active | cancelling (still active until the end of the billing period)
+    let locations, current = null, stack = [];
+    const phone = document.getElementById("phone");
+    const browser = document.getElementById("browser");
+    const $ = (s, root = document) => root.querySelector(s);
+    const fmt = (d) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    const fmtShort = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const nextBilling = (since) => { const d = new Date(since); d.setMonth(d.getMonth() + 1); return d; }; // one month after Customer Since
+    const isActive = (l) => l.state !== "inactive";
+
+    const icon = {
+      shield: '<svg viewBox="0 0 16 16"><path d="M8 1 2.5 3v4.2C2.5 10.8 4.8 13.6 8 15c3.2-1.4 5.5-4.2 5.5-7.8V3z" fill="#fff"/><path d="M8 4.2 5 5.3v2.1c0 2 1.2 3.5 3 4.3 1.8-.8 3-2.3 3-4.3V5.3z" fill="#2c4872"/></svg>',
+      chev: '<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"/></svg>',
+      arrow: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6H2M5 3 2 6l3 3"/></svg>',
+      crumb: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 2 3 3-3 3"/></svg>',
+      check: '<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="7.2"/><path d="m5.8 9.2 2.2 2.1 4.2-4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      pencil: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M8.2 1.8 10.2 3.8 4 10H2V8z"/></svg>',
+      clock: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><circle cx="5" cy="5" r="4"/><path d="M5 2.8V5l1.5 1" stroke-linecap="round"/></svg>',
+      cal: '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1"><rect x="1.5" y="2.5" width="9" height="8" rx="1.2"/><path d="M1.5 5h9M4 1.2v2.2M8 1.2v2.2"/></svg>',
+    };
+    const visa = (lg) => `<span class="visa${lg ? " lg" : ""}">VISA</span>`;
+    const header = `<button class="return" type="button" data-action="return">${icon.arrow}Return to Flo Technologies, Inc.</button>
+      <div class="moen">MOEN<span>FLO</span></div>`;
+
+    /* ---------- App ---------- */
+    function renderList() {
+      $("#locations").innerHTML = locations.map((l, i) => `
+        <button class="row" type="button" data-loc="${i}">
+          <span class="icon${l.state === "active" ? " is-on" : ""}">${icon.shield}</span>
+          <span class="row-text"><b>${l.name}</b><span>${l.state === "active" ? "Active" : "Inactive"}</span></span>${icon.chev}
+        </button>`).join("");
+    }
+
+    function show() {
+      // stack: ["settings", "list", "active" | "inactive"]; earlier screens sit to the left
+      const top = stack[stack.length - 1];
+      ["settings", "list", "active", "inactive"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.dataset.pos = id === top ? "center" : stack.includes(id) ? "left" : "right";
+        el.inert = id !== top;
+      });
+    }
+    const push = (id) => { stack.push(id); show(); };
+    const pop = () => { if (stack.length > 1) { stack.pop(); show(); } };
+
+    const PILL_ACTIVE = `Active <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="m5.2 8.2 1.9 1.8 3.7-4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    function fillStatus() {
+      const l = locations[current];
+      $("#active [data-name]").textContent = l.name;
+      $("#active [data-since]").textContent = fmt(l.since);
+      const off = l.state === "cancelling";
+      const pill = $("#active [data-pill]");
+      pill.classList.toggle("off", off);
+      pill.innerHTML = off ? 'Inactive <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.2"/><path d="M3.7 12.3 12.3 3.7"/></svg>' : PILL_ACTIVE;
+      $("#active [data-next-label]").textContent = off ? "Cancellation Date" : "Next Billing Date";
+      $("#active [data-next]").textContent = fmt(nextBilling(l.since));
+    }
+
+    function openLocation(i) {
+      current = i;
+      if (isActive(locations[i])) { fillStatus(); push("active"); } else push("inactive");
+    }
+
+    // Swap the detail screen in place (e.g. after subscribing)
+    function refreshDetail() {
+      renderList();
+      const want = isActive(locations[current]) ? "active" : "inactive";
+      if (want === "active") fillStatus();
+      stack[stack.length - 1] = want;
+      show();
+    }
+
+    function toast(msg, info) {
+      const t = $("#toast");
+      t.classList.toggle("info", !!info);
+      $("span", t).textContent = msg;
+      t.classList.add("is-on");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => t.classList.remove("is-on"), 2600);
+    }
+
+    /* ---------- Stripe pages ---------- */
+    let pageHistory = [];
+    function renderPages() {
+      const l = locations[current];
+      const end = fmt(nextBilling(l.since));
+      const cancelling = l.state === "cancelling";
+      $('[data-page="billing"]').innerHTML = `${header}
+        <p class="label">Current subscription</p>
+        ${cancelling ? `<span class="cancels">Cancels ${fmtShort(nextBilling(l.since))} ${icon.clock}</span>` : ""}
+        <div class="plan">FloProtect Subscription</div>
+        <div class="amount">$5.00 per month</div>
+        <div class="note ${cancelling ? "note-icon" : ""}">${cancelling ? `${icon.cal}Your service will end on ${end}.` : `Your next billing date is ${end}.`}</div>
+        <div class="card-ref">${visa()} Visa •••• 4242 ${icon.pencil}</div>
+        <button class="b-outline" type="button" data-action="${cancelling ? "go-renew" : "go-cancel"}">${cancelling ? "Don’t cancel subscription" : "Cancel subscription"}</button>
+        <p class="label" style="margin: 36px 0 8px">Payment methods</p>
+        <ul class="methods">
+          <li>${visa(true)}<div>Visa •••• 4242<small>Expires 01/2030</small></div><span class="default">Default</span></li>
+          <li>${visa(true)}<div>Visa •••• 4242<small>Expires 01/2030</small></div><span class="more">•••</span></li>
+        </ul>`;
+      $('[data-page="cancel"]').innerHTML = `${header}
+        <div class="crumbs"><b>Billing</b>${icon.crumb}Cancel</div>
+        <h2 class="p-title">Review your changes</h2>
+        <div class="plan">FloProtect Subscription</div>
+        <div class="amount">$5.00 per month</div>
+        <div class="note">If you cancel this subscription, it will still be available until the end of your billing period on ${end}.</div>
+        <button class="b-primary" type="button" data-action="ask-reason">Cancel subscription</button>
+        <button class="b-outline" type="button" data-action="page-back">Go back</button>`;
+      $('[data-page="renew"]').innerHTML = `${header}
+        <div class="crumbs"><b>Billing</b>${icon.crumb}Renew</div>
+        <h2 class="p-title">Renew your subscription</h2>
+        <p class="label">Current subscription</p>
+        <div class="plan">FloProtect Subscription</div>
+        <div class="amount">$5.00 per month</div>
+        <div class="note">This subscription will no longer be canceled. It will renew on ${end}.</div>
+        <button class="b-primary" type="button" data-action="renew">Renew subscription</button>
+        <button class="b-outline" type="button" data-action="page-back">Go back</button>`;
+      $('[data-page="checkout"]').innerHTML = `
+        <div class="moen" style="margin-top: 28px">MOEN<span>FLO</span></div>
+        <h2 class="p-title">Subscribe to FloProtect</h2>
+        <div class="plan">FloProtect Subscription · ${l.name}</div>
+        <div class="amount">$5.00 per month</div>
+        <div class="card-ref">${visa()} Visa •••• 4242</div>
+        <div class="note">You’ll go straight back to the Moen Flo app when you’re done.</div>
+        <button class="b-primary" type="button" data-action="subscribe">Subscribe</button>
+        <button class="b-outline" type="button" data-action="return">Cancel</button>`;
+    }
+    function goPage(name, replace) {
+      if (!replace) pageHistory.push(name); else pageHistory[pageHistory.length - 1] = name;
+      browser.querySelectorAll(".page").forEach((p) => p.classList.toggle("is-on", p.dataset.page === name));
+      $("[data-host]").textContent = name === "checkout" ? "checkout.stripe.com" : "billing.stripe.com";
+      $('[data-action="page-back"].round').disabled = pageHistory.length < 2;
+    }
+    function openBrowser(first) {
+      renderPages(); pageHistory = []; goPage(first);
+      browser.inert = false; phone.classList.add("in-browser");
+      $("#active").inert = $("#inactive").inert = true;
+    }
+    function closeBrowser() {
+      browser.classList.remove("asking");
+      phone.classList.remove("in-browser"); browser.inert = true;
+      refreshDetail();
+    }
+    // Finish an action on a Stripe page: spinner → green check
+    function confirmButton(btn, busyText, after) {
+      btn.disabled = true;
+      btn.nextElementSibling.disabled = true;
+      if (busyText) { btn.textContent = busyText; btn.classList.add("is-busy"); }
+      setTimeout(() => {
+        btn.classList.remove("is-busy"); btn.classList.add("is-done");
+        btn.innerHTML = icon.check; btn.setAttribute("aria-label", "Done");
+        after(); updateHint();
+      }, busyText ? 1400 : 500);
+    }
+
+    /* ---------- Guide: which step to tap next ---------- */
+    let tour = { started: false, renewed: false, activated: false };
+    // Tour order: subscribe as a new user → cancel → back to the app → renew → back to the app.
+    // Stripe doesn't deep-link back, so both returns use the top-left "◀ Moen Flo".
+    function nextStep() {
+      const top = stack[stack.length - 1];
+      const l = locations[current];
+      if (phone.classList.contains("in-browser")) {
+        const pg = $(`[data-page="${pageHistory[pageHistory.length - 1]}"]`);
+        if (browser.classList.contains("asking")) return [$(".reason"), "btn"];
+        switch (pg.dataset.page) {
+          case "billing":
+            if (l.state === "cancelling") return [$("[data-action=go-renew]", pg), "btn"];
+            if (tour.renewed) return [$(".status .back-app"), "after"];
+            return [$("[data-action=go-cancel]", pg), "btn"];
+          case "cancel":
+            if (l.state === "cancelling") return [$(".status .back-app"), "after"];
+            return [$("[data-action=ask-reason]", pg), "btn"];
+          case "renew":
+            if (l.state === "active") return [$(".status .back-app"), "after"];
+            return [$("[data-action=renew]", pg), "btn"];
+          case "checkout": return [$("[data-action=subscribe]", pg), "btn"];
+        }
+      }
+      if (tour.renewed) return [];
+      if (top === "settings") return [$("[data-action=locations]"), "row"];
+      if (top === "list") {
+        const i = tour.activated ? tour.activated - 1 : locations.findIndex((x) => !isActive(x));
+        return i < 0 ? [] : [$(`[data-loc="${i}"]`), "row"];
+      }
+      if (top === "active") return tour.activated ? [$("[data-action=manage]"), "btn"] : [$("#active [data-action=back]"), "center"];
+      if (top === "inactive") return [$("[data-action=activate]"), "btn"];
+      return [];
+    }
+    function updateHint() {
+      document.querySelectorAll(".hint").forEach((h) => h.remove());
+      document.querySelectorAll(".has-hint").forEach((e) => e.classList.remove("has-hint"));
+      const [el, place] = nextStep();
+      if (!el || el.disabled) return;
+      const h = document.createElement("span");
+      h.className = "hint hint--" + place; h.setAttribute("aria-hidden", "true");
+      if (!tour.started) h.innerHTML = '<span class="hint-label">Click here to start</span>';
+      if (getComputedStyle(el).position === "static") el.classList.add("has-hint");
+      el.appendChild(h);
+    }
+
+    /* ---------- Events ---------- */
+    phone.addEventListener("click", (e) => {
+      setTimeout(updateHint, 0);
+      const row = e.target.closest("[data-loc]");
+      if (row) return openLocation(Number(row.dataset.loc));
+      const el = e.target.closest("[data-action]");
+      if (!el) return;
+      const l = locations[current];
+      switch (el.dataset.action) {
+        case "na": return toast("Not part of this prototype", true);
+        case "locations": tour.started = true; return push("list");
+        case "back": return pop();
+        case "manage": return openBrowser("billing");
+        case "activate": return openBrowser("checkout");
+        case "return": return closeBrowser();
+        case "page-back":
+          if (pageHistory.length > 1) { pageHistory.pop(); renderPages(); goPage(pageHistory.pop()); }
+          return;
+        case "go-cancel": return goPage("cancel");
+        case "go-renew": return goPage("renew");
+        case "ask-reason": return browser.classList.add("asking");
+        case "close-reasons": return browser.classList.remove("asking");
+        case "reason":
+          browser.classList.remove("asking");
+          return confirmButton($('[data-page="cancel"] .b-primary'), null, () => { l.state = "cancelling"; });
+        case "renew":
+          return confirmButton(el, "Renewing...", () => { l.state = "active"; tour.renewed = true; });
+        case "subscribe":
+          // Activation deep-links straight back to the app
+          return confirmButton(el, "Processing...", () => setTimeout(() => {
+            Object.assign(l, { state: "active", since: new Date() });
+            tour.activated = current + 1; // remember which home was subscribed
+            closeBrowser(); updateHint();
+            toast(`FloProtect is active for ${l.name}`);
+          }, 500));
+      }
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { browser.classList.remove("asking"); updateHint(); } });
+
+    function reset() {
+      locations = START.map((l) => ({ ...l }));
+      stack = ["settings"]; current = null; tour = { started: false, renewed: false, activated: false };
+      phone.classList.remove("in-browser"); browser.classList.remove("asking"); browser.inert = true;
+      renderList(); show(); updateHint();
+    }
+    document.getElementById("reset").addEventListener("click", reset);
+    reset();
+
+    // Shrink the phone to fit small windows
+    const device = $(".device");
+    const fit = () => {
+      const room = document.documentElement.classList.contains("embed") ? 110 : 160;
+      const s = Math.max(0.5, Math.min(1, (innerHeight - room) / 898, (innerWidth - 32) / 426));
+      device.style.transform = s < 1 ? `scale(${s})` : "";
+      device.style.transformOrigin = "top center";
+      device.style.margin = `0 ${(s - 1) * 201}px ${(s - 1) * 874}px`;
+    };
+    addEventListener("resize", fit); fit();
+  </script>
+</body>
+</html>

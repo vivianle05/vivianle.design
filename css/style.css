@@ -368,6 +368,15 @@ p { margin: 0 0 1em; }
 }
 
 figure { margin: 40px 0; }
+
+/* Interactive prototype embedded in a case study */
+.prototype iframe {
+  display: block; width: 100%; border: 0;
+  height: clamp(560px, 100vh - 96px, 820px); /* fits the window, with room for the sticky header */
+  height: clamp(560px, 100svh - 96px, 820px);
+  background: color-mix(in srgb, var(--thumb-1) 55%, var(--surface));
+  color-scheme: light;
+}
 figcaption { color: var(--muted); font-size: 0.875rem; margin-top: 12px; }
 
 .placeholder {
