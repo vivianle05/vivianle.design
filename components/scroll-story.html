@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Component: full-screen scroll story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Saved component, not used by the site. To use it on a page:
+       1. add components.css to the end of css/style.css
+       2. add components.js to the end of js/main.js
+       3. copy the <section> below into the page -->
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="components.css">
+</head>
+<body class="cs-page">
+  <main class="container" style="padding-block: 64px">
+    <article class="prose">
+          <section>
+            <h2><small>Demo</small>Full-screen scroll story</h2>
+            <p>Filler text so there is something to scroll past. The component is the section below.</p>
+          </section>
+          <!-- Scroll story: --steps must match the number of images.
+               Replace each placeholder with <img src="…" alt="…" data-note="…"> -->
+          <section id="final-design" class="scrolly" style="--steps: 3">
+            <div class="scrolly-pin">
+              <!-- Title still to write on the board -->
+              <h2><small>02 · Final design solution</small>Title</h2>
+              <div class="scrolly-stage">
+                <div class="placeholder" style="background-color: var(--thumb-1)" data-note="Entry point 1: describe it in a sentence.">Entry point 1</div>
+                <div class="placeholder" style="background-color: var(--thumb-2)" data-note="Entry point 2: describe it in a sentence.">Entry point 2</div>
+                <div class="placeholder" style="background-color: var(--thumb-3)" data-note="Entry point 3: describe it in a sentence.">Entry point 3</div>
+              </div>
+              <div class="scrolly-foot">
+                <p class="scrolly-note" aria-live="polite">Entry point 1: describe it in a sentence.</p>
+                <ol class="scrolly-dots" aria-hidden="true"><li></li><li></li><li></li></ol>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2><small>Demo</small>After the scroll story</h2>
+            <p>Filler text so there is something to scroll past. The component is the section below.</p>
+          </section>
+    </article>
+  </main>
+  <script src="components.js"></script>
+</body>
+</html>

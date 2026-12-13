@@ -1,0 +1,59 @@
+/* ---------- Carousel: arrow through images (case studies) ----------
+   Swipe or trackpad also works, even without JavaScript.
+   Markup: <figure class="carousel"> … see work/test-carousel.html */
+
+.carousel-track {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+  scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.carousel-track::-webkit-scrollbar { display: none; }
+.carousel-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.carousel-slide { flex: 0 0 100%; scroll-snap-align: start; }
+.carousel-slide > * { margin: 0; }
+.carousel-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
+.carousel-bar figcaption { margin: 0; }
+.carousel-controls { display: flex; align-items: center; gap: 8px; flex: none; }
+.carousel-count { min-width: 3.5em; text-align: center; font-size: 0.875rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.carousel-btn {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+  transition: border-color .2s, opacity .2s;
+}
+.carousel-btn:hover:not(:disabled) { border-color: var(--ink); }
+.carousel-btn:disabled { opacity: .35; cursor: default; }
+.carousel-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.carousel-btn svg { width: 18px; height: 18px; }
+
+/* ---------- Scroll story: section pins to the screen, images change as you scroll ----------
+   --steps sets how many images (and how many screens of scrolling).
+   Markup: <section class="scrolly"> … see work/test-scroll.html */
+
+.prose section.scrolly { height: calc(var(--steps, 3) * 100svh); margin-bottom: 72px; }
+.prose section.scrolly > .scrolly-pin {
+  /* fills the whole window width, covering the side menu while pinned */
+  position: sticky; top: 0; z-index: 2; height: 100svh;
+  margin-left: calc(-1 * var(--gutter)); width: calc(100% + 2 * var(--gutter));
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 24px;
+  padding: clamp(32px, 6svh, 64px) var(--gutter); background: var(--bg);
+}
+/* Title, label, image and caption share one column, so the text lines up
+   with the left edge of the image */
+.scrolly-pin > * { width: 100%; max-width: 1200px; }
+.scrolly-pin h2 { margin: 0; text-align: left; }
+.scrolly-stage { position: relative; min-height: 0; }
+.scrolly-stage > * {
+  position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .5s ease;
+}
+.scrolly-stage > img { width: 100%; height: 100%; object-fit: contain; object-position: left center; border-radius: 0; }
+.scrolly-stage > .placeholder { aspect-ratio: auto; border-radius: 0; }
+.scrolly-stage > .is-active { opacity: 1; }
+.scrolly-foot { display: grid; justify-items: start; gap: 12px; }
+.scrolly-foot p { margin: 0; max-width: 40em; text-align: left; text-wrap: pretty; color: var(--muted); font-size: 0.9375rem; }
+.scrolly-dots { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.scrolly-dots li { width: 24px; height: 3px; border-radius: 2px; background: var(--line); transition: background .3s; }
+.scrolly-dots li.is-active { background: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-track { scroll-behavior: auto; }
+  .scrolly-stage > *, .scrolly-dots li { transition: none; }
+}
