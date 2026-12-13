@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A design system for 40 product teams — Your Name</title>
-  <meta name="description" content="Built the components, tokens and governance that let teams ship faster and more consistently.">
-  <meta property="og:title" content="A design system for 40 product teams">
-  <meta property="og:description" content="Built the components, tokens and governance that let teams ship faster and more consistently.">
+  <title>Visualizing the changing borders of Poland — Your Name</title>
+  <meta name="description" content="An interactive map that turns the Muskegon Polish Festival’s history posters into something visitors of every age can explore.">
+  <meta property="og:title" content="Visualizing the changing borders of Poland">
+  <meta property="og:description" content="An interactive map that turns the Muskegon Polish Festival’s history posters into something visitors of every age can explore.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,9 +18,8 @@
 
   <!--
     CASE STUDY TEMPLATE
-    The grey text in each section explains what to write there. Replace it with your own.
     Images: replace a <div class="placeholder">…</div> with
-      <img src="../assets/images/your-image.jpg" alt="What the image shows">
+      <img src="../assets/images/mpf/your-image.jpg" alt="What the image shows">
   -->
 
   <main id="main" class="cs-main container">
@@ -30,102 +29,144 @@
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <a href="../index.html#work"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 10H5M9 6l-4 4 4 4"/></svg>Work</a>
           <span class="sep" aria-hidden="true">/</span>
-          <span aria-current="page">A design system for 40 product teams</span>
+          <span aria-current="page">Visualizing the changing borders of Poland</span>
         </nav>
         <nav class="toc" aria-label="Sections">
           <ol>
-            <li><a href="#problem">Problem</a></li>
-            <li><a href="#research">Research</a></li>
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#final">Final design</a></li>
             <li><a href="#decisions">Key decisions</a></li>
-            <li><a href="#outcome">Outcome</a></li>
-            <li><a href="#reflection">Reflection</a></li>
+            <li><a href="#impact">Impact</a></li>
+            <li><a href="#learnings">Learnings</a></li>
           </ol>
         </nav>
       </div>
     </aside>
 
-    <!-- Cover image: same width as the other images. To use your own, replace the inner
-         <div class="mock">…</div> (16:9) with <img src="../assets/images/cover.jpg" alt="Describe it"> -->
+    <!-- Cover image (16:9). To use your own, replace the inner <div class="mock">…</div>
+         with <img src="../assets/images/mpf/cover.jpg" alt="Describe it">. Cover idea: map on tablet + phone (slide 1). -->
     <div class="thumb cover cs-wide thumb--2"><div class="mock"><i></i><i></i><i></i><i></i></div></div>
     <section class="cs-hero">
       <div class="cs-text">
-        <p class="eyebrow">Company Name · Design systems · 2025</p>
-        <h1 class="display">A design system for 40 product teams</h1>
-        <p class="lead">Built the components, tokens and governance that let teams ship faster and more consistently.</p>
+        <p class="eyebrow">Muskegon Polish Festival · Maps, web &amp; mobile · 2025</p>
+        <h1 class="display">Visualizing the changing borders of Poland</h1>
+        <p class="lead">An interactive map that turns a wall of “Did You Know?” posters into something festival visitors of every age can explore.</p>
       </div>
     </section>
 
       <dl class="meta cs-text">
-        <div><dt>Role</dt><dd>Lead Product Designer</dd></div>
-        <div><dt>Team</dt><dd>1 PM, 4 engineers, 1 researcher</dd></div>
-        <div><dt>Timeline</dt><dd>4 months, shipped 2025</dd></div>
-        <div><dt>Tools</dt><dd>Figma, Maze, Amplitude</dd></div>
+        <div><dt>Role</dt><dd>UX Designer</dd></div>
+        <div><dt>Timeline</dt><dd>January – May 2025</dd></div>
+        <div><dt>Team</dt><dd>MPF client, UX designers,<br>UX researchers, project manager</dd></div>
+        <div><dt>Tools</dt><dd>Figma</dd></div>
       </dl>
 
-      <!-- Lead with results. Recruiters often read only this part. -->
       <div class="stats cs-text reveal">
-        <div class="stat"><b>−48%</b><span>Drop-off during signup (replace with your result)</span></div>
-        <div class="stat"><b>4 min</b><span>Median time to complete, down from 11</span></div>
-        <div class="stat"><b>+22%</b><span>Users active after 30 days</span></div>
+        <div class="stat"><b>7,000+</b><span>Festival visitors a year the map is built for</span></div>
+        <div class="stat"><b>4</b><span>Stakeholder interviews, plus a field visit to the festival</span></div>
+        <div class="stat"><b>3</b><span>Visitor types the design had to serve at once</span></div>
       </div>
 
       <div class="cs-layout">
         <article class="prose">
-          <section id="problem">
-            <h2><small>01 · Problem</small>What was broken, and for whom?</h2>
-            <p>Describe the problem in 2–3 sentences: who was affected, what it cost them or the business, and why it mattered now. Use one concrete number if you have it.</p>
-            <p>Then state your role plainly: what you owned, who you worked with, and any constraints (deadline, legacy tech, regulation).</p>
+          <section id="overview">
+            <h2><small>01 · Overview</small>Poland’s history was on paper, and visitors walked past it</h2>
+            <p>The Muskegon Polish Festival shares Polish culture with Michigan, home to the second largest Polish population in the US. Its history exhibit was a wall of text-heavy “Did You Know?” posters and a looping GIF on a TV, so most visitors only glanced at it. The festival asked us to make that history something people of all ages would actually stop and explore.</p>
+            <p>We ran 4 stakeholder interviews with MPF staff, museum-goers and festival attendees, and visited the festival to watch how people used the exhibit. We heard from three kinds of visitors:</p>
+            <ul>
+              <li><strong>Enthusiastic historian.</strong> Shares stories, enjoys the content, and wants to talk about it with others.</li>
+              <li><strong>Engaged explorer.</strong> Interested in Polish history, but prefers concise, digestible content.</li>
+              <li><strong>Casual visitor.</strong> Looking for light engagement, not deep historical content.</li>
+            </ul>
           </section>
 
-          <section id="research">
-            <h2><small>02 · Research</small>What we learned</h2>
-            <p>Summarise how you built understanding: interviews, data, audits, support tickets. Focus on the two or three insights that shaped the work, not every method you used.</p>
+          <section id="final">
+            <h2><small>02 · Final design</small>A touchscreen map of Poland’s changing borders</h2>
+            <p>Visitors scroll through Poland’s history on a timeline and watch the borders move. Any point on the map opens a short card, and a content view holds the full stories for anyone who wants more. It runs on a tablet at the festival tent and on visitors’ phones.</p>
+            <figure><!-- slide 20 -->
+              <div class="placeholder">Image: map with a point of interest open<br>16:8</div>
+            </figure>
             <ul>
-              <li><strong>Insight one.</strong> What you found and the evidence behind it.</li>
-              <li><strong>Insight two.</strong> A surprise that changed your direction.</li>
-              <li><strong>Insight three.</strong> A constraint the solution had to respect.</li>
+              <li><strong>Timeline.</strong> Scroll through dates; each colour is a time period.</li>
+              <li><strong>Point of interest.</strong> A touch point linked to a historical event.</li>
+              <li><strong>Scalable card.</strong> Title and one-line summary first, e.g. “Polish Golden Age, 1600”. Tap for the full story.</li>
             </ul>
-            <blockquote>“A short, real quote from a user that captures the problem.”</blockquote>
-            <figure>
-              <div class="placeholder">Image: research synthesis, journey map or key data<br>16:10</div>
-              <figcaption>Caption that says what to notice in the image.</figcaption>
+            <figure><!-- slide 21 -->
+              <div class="placeholder">Image: final screens, tablet<br>16:8</div>
+            </figure>
+            <figure><!-- slide 22 -->
+              <div class="placeholder">Image: final screens, phone<br>16:8</div>
             </figure>
           </section>
 
           <section id="decisions">
-            <h2><small>03 · Key decisions</small>How the design came together</h2>
-            <p>Walk through 2–3 decisions that mattered. For each: the options you weighed, what you chose, and why. This is where hiring managers see how you think.</p>
+            <h2><small>03 · Key decisions</small>Four findings that shaped the map</h2>
+            <p>Every part of the final design traces back to something we saw at the festival or heard in interviews.</p>
 
-            <h3>Decision one: a short, specific title</h3>
-            <p>Explain the trade-off. Show the before and after, or the explored options next to the final one.</p>
-            <figure>
-              <div class="placeholder">Image: before / after, or explorations vs. final<br>16:10, wide</div>
-              <figcaption>Early explorations on the left, shipped design on the right.</figcaption>
+            <h3>Decision 1: Build on the exhibit visitors already knew</h3>
+            <p>The “Did You Know?” series only lived on paper, and the GIF on the festival TV didn’t make the border changes clear. Visitors still read the posters closely, because the images alone didn’t explain enough.</p>
+            <blockquote>“I read the descriptions because the picture alone doesn’t tell the whole story.” · Polish immigrant</blockquote>
+            <p>So we turned the “Did You Know?” facts into points on an interactive map, and kept the TV’s red-and-green colours so returning visitors recognise it.</p>
+            <figure><!-- slide 10 + 13 -->
+              <div class="placeholder">Image: before → after: paper series + TV GIF next to the map<br>16:8</div>
             </figure>
 
-            <h3>Decision two: a short, specific title</h3>
-            <p>Mention how you tested it (prototype, A/B test, usability sessions) and what changed as a result.</p>
-            <figure>
-              <div class="placeholder">Image: final screens or a short prototype video<br>16:10</div>
-              <figcaption>Final flow as shipped.</figcaption>
+            <h3>Decision 2: Organize everything around 5 time periods</h3>
+            <p>For most festival-goers, learning isn’t the main goal. Engaged explorers liked Polish history but wanted it concise, and casual visitors only wanted light engagement. Poland’s history spans 5 periods, so related events should sit together.</p>
+            <p>Every date, border and story belongs to one colour-coded period on a single timeline, so visitors can see where they are in history at a glance.</p>
+            <figure><!-- slide 16 -->
+              <div class="placeholder">Image: map + period timeline<br>16:8</div>
+            </figure>
+            <p>We compared 3 map layouts and 4 timelines before landing here:</p>
+            <ul>
+              <li><strong>Map layout.</strong> A minimal side panel hid the written content; an overloaded one was overwhelming. Grouping dates by time period showed progression and let visitors toggle between content and map.</li>
+              <li><strong>Timeline.</strong> Grouped dates and a button timeline made it hard to move between periods; a plain scroll had no stopping points. A scrollable timeline with arrows linked each date to its period by colour and gave larger touch points.</li>
+            </ul>
+
+            <h3>Decision 3: Let people choose how deep they go</h3>
+            <p>Visitors range from enthusiastic historians who want long discussions to people hearing the history for the first time.</p>
+            <blockquote>“…people who came from Poland… may be well-versed in the history… then [other] people will be like, ‘Wow, I never knew that.’” · 3rd-generation Polish-American</blockquote>
+            <p>So the design has two layers: the map, where each point opens a short card that names what caused the border change, and a content view, filtered by period, for anyone who wants every story.</p>
+            <figure><!-- slide 17 + 18 -->
+              <div class="placeholder">Image: card on the map → content view<br>16:8</div>
+            </figure>
+
+            <h3>Decision 4: Give people a personal reason to start</h3>
+            <p>Many visitors come to the festival to reconnect with heritage they feel distant from. Content has to feel relevant to them before they’ll engage.</p>
+            <blockquote>“I feel detached to my Polish side as I grew up so I try to come to as many Polish events as possible.” · Museum visitor</blockquote>
+            <p>A short quiz comes before the map, so the first thing visitors do is play, not read.</p>
+            <figure><!-- slide 19 -->
+              <div class="placeholder">Image: pre-map quiz<br>16:8</div>
             </figure>
           </section>
 
-          <section id="outcome">
-            <h2><small>04 · Outcome</small>What changed</h2>
-            <p>Restate the results from the top with a little context: how you measured them and over what period. Add qualitative wins too, like support tickets, team adoption or quotes from stakeholders.</p>
+          <section id="impact">
+            <h2><small>04 · Impact</small>Who the design is for</h2>
+            <p>In three months we delivered a scalable, interactive platform, plus full design documentation for MPF’s staff and developer to keep building on for years to come.</p>
+            <ul>
+              <li><strong>Almost 7,000 visitors</strong> come to the festival every year to learn and experience Polish history and culture.</li>
+              <li><strong>Dedicated MPF staff</strong>, passionate about keeping the history of Poland alive for their children.</li>
+              <li><strong>And actually… me too.</strong> Seeing the client’s emotional response to our presentation showed me the importance of storytelling.</li>
+            </ul>
           </section>
 
-          <section id="reflection">
-            <h2><small>05 · Reflection</small>What I'd do differently</h2>
-            <p>One or two honest sentences about what you learned or would change. This shows maturity and is often the part interviewers ask about.</p>
+          <section id="learnings">
+            <h2><small>05 · Learnings</small>Designing with the bigger picture in mind</h2>
+            <h3>Speak to what people care about</h3>
+            <p>Framing the design around emotional connection to Polish heritage, not business goals, is what got the board on board.</p>
+            <h3>Client vs. user needs</h3>
+            <p>When the client’s requests conflicted with our research, I had to explain the difference clearly and let the evidence lead.</p>
+            <h3>Learn the medium fast</h3>
+            <p>With no prior map-design experience, I studied the best practices so the design held up across tablet, phone and TV.</p>
+            <h3>Show, don’t say</h3>
+            <p>With a client new to digital tools, visual examples and storytelling worked better than UX language.</p>
           </section>
         </article>
       </div>
 
       <a class="next cs-text" href="project-three.html">
         <p class="eyebrow">Next project</p>
-        <strong>Making scheduling effortless for clinics →</strong>
+        <strong>Revitalizing the website for the families it serves →</strong>
       </a>
   </main>
 
