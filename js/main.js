@@ -51,12 +51,34 @@ if ("IntersectionObserver" in window) {
 const tocLinks = document.querySelectorAll(".toc a");
 if (tocLinks.length && "IntersectionObserver" in window) {
   const byId = new Map([...tocLinks].map((a) => [a.getAttribute("href").slice(1), a]));
+  const select = (link) => tocLinks.forEach((a) => a.classList.toggle("is-active", a === link));
+  let current = null; // link for the section on screen
+  let jumping = 0; // timer id while a clicked link is scrolling the page, otherwise 0
+
+  // After a click, go straight to that link and ignore the sections passed on the way
+  const waitForStop = () => {
+    clearTimeout(jumping);
+    jumping = setTimeout(() => { jumping = 0; }, 200);
+  };
+  tocLinks.forEach((a) => a.addEventListener("click", () => { select(a); waitForStop(); }));
+  window.addEventListener("scroll", () => { if (jumping) waitForStop(); }, { passive: true });
+
+  // If the reader scrolls by hand mid-jump, follow them again
+  ["wheel", "touchmove"].forEach((type) =>
+    window.addEventListener(type, () => {
+      if (!jumping) return;
+      clearTimeout(jumping);
+      jumping = 0;
+      if (current) select(current);
+    }, { passive: true })
+  );
+
   const spy = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
-        tocLinks.forEach((a) => a.classList.remove("is-active"));
-        byId.get(entry.target.id)?.classList.add("is-active");
+        current = byId.get(entry.target.id);
+        if (!jumping) select(current);
       });
     },
     { rootMargin: "-30% 0px -60% 0px" }

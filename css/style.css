@@ -6,13 +6,14 @@
 :root {
   color-scheme: light; /* always light, even when the device is set to dark */
 
-  --bg: #f5f3ee;
+  --bg: #ffffff;
   --surface: #ffffff;
   --ink: #141414;
   --muted: #6b6862;
   --line: #e2ded5;
   --accent: #e8542c;
   --ok: #2f9e5b;
+  --selected: #2457d6; /* current section in the case-study menu */
 
   --thumb-1: #d9e4ff;
   --thumb-2: #ffe1cf;
@@ -200,19 +201,13 @@ p { margin: 0 0 1em; }
 .contact { padding-block: clamp(72px, 10vw, 128px) 48px; border-top: 1px solid var(--line); }
 .contact h2 { font-size: clamp(2.5rem, 6vw, 4.5rem); margin-bottom: 32px; }
 /* Round icon buttons under the heading: Email, LinkedIn, Résumé */
-/* Heading + icons share one block as wide as the heading; icons sit centred under it */
-.contact-inner { display: flex; flex-direction: column; align-items: center; width: fit-content; max-width: 100%; }
-.contact-inner h2 { align-self: stretch; }
+/* Heading and icons are centred on the page */
+.contact-inner { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .btn.btn--icon { width: 52px; height: 52px; padding: 0; justify-content: center; }
 .btn--icon svg { width: 22px; height: 22px; flex: none; }
 
-/* Case-study pages: line the contact section up with the content column */
-.cs-page .contact > * {
-  margin-left: calc((100% + var(--gap)) / var(--cols) * var(--text-start));
-}
-
 .site-footer { padding: 24px 0 40px; color: var(--muted); font-size: 0.875rem; }
-.site-footer .container { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.site-footer .container { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 
 /* ---------- Buttons ---------- */
 
@@ -262,29 +257,36 @@ p { margin: 0 0 1em; }
   width: calc((100% + var(--gap)) / var(--cols) * var(--wide-span) - var(--gap));
 }
 
+/* The same 40px gap separates the cover, the title block, the role details and what follows */
 .cs-hero { padding-block: 40px; }
+.cs-hero .cs-text > :last-child { margin-bottom: 0; }
 
-/* Work pages have no top navigation. The left column holds the breadcrumb
-   and the section menu, and sticks while you scroll. */
+/* Work pages have no top navigation. The left column holds the breadcrumb,
+   which stays at the top, and the section menu, which stays centred in the window. */
 .cs-main { position: relative; padding-top: 64px; }
 .cs-side {
-  position: absolute; top: 64px; bottom: 0; left: var(--gutter); z-index: 1;
-  /* keeps the sticky menu clear of the contact section at the very bottom */
-  padding-bottom: 64px;
+  position: absolute; top: 0; bottom: 0; left: var(--gutter); z-index: 1;
   /* columns 1–2 of the grid (100% here includes the page padding) */
   width: calc((100% - 2 * var(--gutter) + var(--gap)) / var(--cols) * 2 - var(--gap));
 }
-.cs-side-inner { position: sticky; top: 24px; display: grid; gap: 32px; }
-.cs-side .breadcrumb { flex-wrap: wrap; }
-.cs-side .breadcrumb [aria-current] { white-space: normal; }
+.cs-side-inner { display: contents; }
+/* Lines up with the cover, then sticks near the top. The bottom margin makes it
+   scroll away together with the menu at the end of the page. */
+.cs-side .breadcrumb {
+  position: sticky; top: 24px; z-index: 1; height: 24px;
+  margin-top: 64px; margin-bottom: calc(100vh - 48px);
+}
+.cs-side .toc {
+  position: sticky; top: 0; height: 100vh; margin-top: calc(-100vh - 40px);
+  display: grid; align-content: center;
+}
 
 /* Below 1280px: breadcrumb sits on its own line above the cover; menu hidden */
 @media (max-width: 1279px) {
   .cs-main { padding-top: 20px; }
-  .cs-side { position: static; width: auto; margin-bottom: 20px; }
-  .cs-side-inner { position: static; }
-  .cs-side .breadcrumb { flex-wrap: nowrap; }
-  .cs-side .breadcrumb [aria-current] { white-space: nowrap; }
+  .cs-side { position: static; width: auto; margin-bottom: 84px; }
+  .cs-side .breadcrumb { position: static; height: auto; margin-block: 0; }
+  .cs-side .toc { display: none; }
 }
 
 /* "← Work / Project name" breadcrumb */
@@ -299,7 +301,10 @@ p { margin: 0 0 1em; }
 .breadcrumb .sep { color: color-mix(in srgb, var(--ink) 25%, transparent); }
 .breadcrumb [aria-current] { color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.cs-hero h1 { font-size: clamp(2.5rem, 6vw, 4.75rem); max-width: 18ch; margin-bottom: 24px; }
+/* Project title: up to 60px, on two evenly split lines (no single word left over).
+   The 11.4em width scales with the text, so titles never run on one line. */
+.cs-hero h1 { font-size: clamp(2.125rem, 6vw, 3.75rem); text-wrap: balance; max-width: 11.4em; margin-bottom: 24px; }
+@media (min-width: 1101px) { .cs-hero h1 { width: 11.4em; } } /* may run slightly past the text column */
 
 /* Cover image: 16:9, larger than the other images (see --cover-span) */
 .cover { aspect-ratio: 16 / 9; margin-top: 0; margin-bottom: 0; }
@@ -317,13 +322,13 @@ p { margin: 0 0 1em; }
 
 .meta {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;
-  padding: 32px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 56px;
+  padding: 0 0 40px; border-bottom: 1px solid var(--line); margin-top: 0; margin-bottom: 40px;
 }
 .meta dt { font-size: 0.8125rem; color: var(--muted); margin-bottom: 4px; }
 .meta dd { margin: 0; }
 @media (max-width: 700px) { .meta { grid-template-columns: repeat(2, 1fr); } }
 
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 0 64px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 0; margin-bottom: 64px; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
 .stat b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 3rem; line-height: 1; margin-bottom: 8px; }
 .stat span { color: var(--muted); font-size: 0.9375rem; }
@@ -331,19 +336,23 @@ p { margin: 0 0 1em; }
 @media (max-width: 700px) { .stats { grid-template-columns: 1fr; } }
 
 /* Section menu (lives in the left column with the breadcrumb) */
-@media (max-width: 1279px) { .toc { display: none; } }
-
-.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 15px; }
-.toc a { color: var(--muted); text-decoration: none; }
-.toc a:hover,
-.toc a.is-active { color: var(--ink); }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+.toc a { position: relative; color: var(--muted); text-decoration: none; transition: color .12s ease-out; }
+.toc a:hover { color: var(--ink); }
+.toc a.is-active { color: var(--selected); }
+.toc a::before { /* marker: sits in the page margin, only shown on the current section */
+  content: ""; position: absolute; left: -13px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  border-radius: 50%; background: currentColor; opacity: 0; transition: opacity .12s ease-out;
+}
+.toc a.is-active::before { opacity: 1; }
 
 .prose figure .placeholder { aspect-ratio: 16 / 8; }
 .prose section { margin-bottom: 72px; scroll-margin-top: 96px; }
-.prose h2 { font-family: var(--font-display); font-size: clamp(1.875rem, 3.4vw, 2.5rem); line-height: 1.15; margin-bottom: 20px; }
+.prose h2 { font-family: var(--font-display); font-size: 2.25rem; /* 36px */ line-height: 1.15; margin-bottom: 20px; }
 .prose h2 small { display: block; font-family: var(--font-body); font-size: 0.8125rem; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
 .prose h3 { font-size: 1.125rem; font-weight: 600; margin: 32px 0 8px; }
-.prose p, .prose li { font-size: 1.0625rem; }
+.prose p, .prose li { font-size: 0.9375rem; line-height: 1.5; } /* 15px */
+@media (max-width: 640px) { .prose h2 { font-size: 1.875rem; } } /* 30px on phones */
 .prose ul { padding-left: 1.2em; }
 .prose li { margin-bottom: 6px; }
 
