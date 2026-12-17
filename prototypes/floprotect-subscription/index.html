@@ -8,10 +8,11 @@
   <title>Prototype: FloProtect subscription in Moen Flo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!--
     Clickable prototype of FloProtect in the Moen Flo app.
     Figma: NEW-PORTFOLIO "phone/device offline" (app screens) and
+           "Frame 3765710" Android styles and components (535:15016),
            FBIN-DESIGN-PT-1 Account (1:3770), cancel flow (55:94187), renewal flow (55:94181).
 
     Flow:  Account → FloProtect Subscription → choose a location →
@@ -40,6 +41,9 @@
       --stripe-text: #30313d;
       --stripe-muted: #6a7383;
       --success: #24a36b;
+      --r-card: 16px;  /* cards. Corner sizes are shared by iOS and Android (Figma) */
+      --r: 8px;        /* buttons and messages */
+      --r-sheet: 12px; /* bottom sheet */
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
     }
     * { box-sizing: border-box; }
@@ -52,20 +56,18 @@
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
     :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
 
-    /* ---------- Phone ---------- */
+    /* ---------- Screen (no phone frame) ---------- */
     .device {
       position: relative; width: 402px; height: 874px; flex: none;
-      border-radius: 62px; padding: 12px; background: #1a1a1c;
-      box-shadow: 0 0 0 2px #8e9198, 0 0 0 5px #c9ccd2, 0 30px 60px -20px rgba(27, 54, 93, .45);
+      border-radius: 54px; box-shadow: 0 30px 60px -20px rgba(27, 54, 93, .45);
     }
-    .phone { position: relative; height: 100%; overflow: hidden; border-radius: 50px; clip-path: inset(0 round 50px); isolation: isolate; background: var(--bg); color: var(--text); }
-    .island { position: absolute; z-index: 60; top: 11px; left: 50%; width: 122px; height: 35px; margin-left: -61px; border-radius: 20px; background: #000; }
+    .phone { position: relative; height: 100%; overflow: hidden; border-radius: 54px; clip-path: inset(0 round 54px); isolation: isolate; background: var(--bg); color: var(--text); }
     .status {
       position: absolute; z-index: 55; top: 0; left: 0; right: 0; height: 54px;
       display: flex; align-items: center; justify-content: space-between; padding: 6px 32px 0 42px;
       font-size: 17px; font-weight: 600; transition: color .3s;
     }
-    .status svg { height: 13px; }
+    .status .levels { flex: none; width: 78.33px; height: auto; } /* height follows the width, so the icons never stretch */
     .status .time { position: relative; pointer-events: none; }
     /* iOS "◀ Moen Flo" link back to the app, shown while in the browser */
     .status .back-app { position: absolute; left: 30px; top: 37px; display: none; font-size: 11px; font-weight: 500; }
@@ -92,7 +94,7 @@
     /* Account (settings) */
     #settings .body { height: calc(100% - 68px); padding-top: 4px; }
     .large-title { margin: 0 0 20px; font-size: 34px; font-weight: 700; letter-spacing: .01em; }
-    .group { border-radius: 18px; background: var(--card); padding: 0 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+    .group { border-radius: var(--r-card); background: var(--card); padding: 0 16px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
     .group + .group { margin-top: 24px; }
     .row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 78px; text-align: left; }
     .row + .row { border-top: 1px solid var(--line); }
@@ -106,7 +108,7 @@
     .row-text span { font-size: 14px; color: var(--text-2); }
     .chev { flex: none; width: 18px; height: 18px; color: var(--text-2); }
     .units { color: var(--text-2); font-size: 17px; display: flex; align-items: center; gap: 6px; }
-    .logout { display: block; width: 100%; height: 56px; margin-top: 24px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .06); font-size: 17px; font-weight: 600; }
+    .logout { display: block; width: 100%; height: 56px; margin-top: 24px; border-radius: var(--r); border: 1px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .06); font-size: 17px; font-weight: 600; }
     .version { margin: 20px 0 0; text-align: center; font-size: 14px; color: var(--text-2); }
 
     /* Guide: a pulsing marker on the next thing to tap */
@@ -120,6 +122,7 @@
     .hint--row { right: 34px; }                                   /* before the chevron */
     .hint--center { right: auto; left: 50%; margin-left: -6px; }  /* small round buttons */
     .hint--after { right: -22px; }                                /* after a text link */
+    .hint--corner { top: auto; right: 3px; bottom: 3px; }         /* beside a small icon, without covering it */
     .browser .hint { --hint: #2b7de9; }
     /* "Click here to start" callout on the first step */
     .hint-label {
@@ -135,7 +138,7 @@
 
     /* Active status card */
     .where { margin: 0 0 12px 4px; font-size: 14px; color: var(--text-2); }
-    .status-card { border-radius: 20px; background: var(--card); padding: 4px 16px 16px; }
+    .status-card { border-radius: var(--r-card); background: var(--card); padding: 4px 16px 16px; }
     .status-card .head { display: flex; align-items: center; justify-content: space-between; height: 56px; border-bottom: 1px solid var(--line); }
     .brand-s { display: flex; align-items: center; gap: 4px; font-size: 16px; }
     .brand-s svg { width: 14px; height: 16px; }
@@ -145,7 +148,7 @@
     .kv { display: flex; justify-content: space-between; height: 54px; align-items: center; font-size: 17px; }
     .kv + .kv { border-top: 1px solid var(--line); }
     .kv span:last-child { color: var(--text-2); }
-    .btn-soft { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; margin-top: 8px; border-radius: 12px; background: var(--card-btn); color: var(--link); font-size: 17px; font-weight: 600; }
+    .btn-soft { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; margin-top: 8px; border-radius: var(--r); background: var(--card-btn); color: var(--link); font-size: 17px; font-weight: 600; }
     .btn-soft svg, .btn-white svg { width: 17px; height: 17px; }
 
     /* Activate */
@@ -155,22 +158,31 @@
     .logo sup { font-size: 14px; margin-left: -6px; }
     .hero h2 { margin: 18px 0 14px; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
     .hero p { margin: 0; font-size: 19px; line-height: 24px; color: #d3dcea; }
-    .offer { margin-top: 32px; border-radius: 16px; background: var(--card); padding: 16px; }
+    .offer { margin-top: 32px; border-radius: var(--r-card); background: var(--card); padding: 16px; }
     .item { display: grid; grid-template-columns: 24px 1fr; gap: 8px; }
     .item + .item { margin-top: 16px; }
     .item svg { width: 20px; height: 20px; margin-top: 1px; color: var(--accent); }
     .item b { display: block; font-size: 17px; font-weight: 600; line-height: 22px; color: #e1e8f3; }
     .item span { display: block; margin-top: 4px; font-size: 15px; line-height: 22px; color: #c7d1e0; }
-    .btn-white { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; margin-top: 18px; border-radius: 8px; background: #fff; color: #1b2c45; font-size: 17px; font-weight: 600; }
+    .btn-white { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 56px; margin-top: 18px; border-radius: var(--r); background: #fff; color: #1b2c45; font-size: 17px; font-weight: 600; }
     .price { margin: 12px 0 0; text-align: center; font-size: 15px; color: #c7d1e0; }
     .fine { margin: 32px 0 0; font-size: 13px; line-height: 20px; color: #94a3b8; }
     .fine + .fine { margin-top: 8px; }
 
+    /* Behind the iOS tab bar (Figma 535:15015): content fades to navy while the blur
+       grows from 0 to 10px. Each layer blurs a lower slice more, so there is no hard edge. */
+    .tab-fade { position: absolute; z-index: 19; left: 0; right: 0; bottom: 0; height: 102px; pointer-events: none; }
+    .tab-fade i { position: absolute; inset: 0; }
+    .tab-fade i:nth-child(1) { -webkit-backdrop-filter: blur(1.5px); backdrop-filter: blur(1.5px); -webkit-mask-image: linear-gradient(transparent, #000 25%); mask-image: linear-gradient(transparent, #000 25%); }
+    .tab-fade i:nth-child(2) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(transparent 20%, #000 55%); mask-image: linear-gradient(transparent 20%, #000 55%); }
+    .tab-fade i:nth-child(3) { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(transparent 45%, #000 85%); mask-image: linear-gradient(transparent 45%, #000 85%); }
+    .tab-fade i:nth-child(4) { background: linear-gradient(rgba(27, 54, 93, 0), var(--bg) 90%); }
+
     /* Tab bar */
     .tabs {
-      position: absolute; z-index: 20; left: 24px; right: 24px; bottom: 26px; height: 62px;
+      position: absolute; z-index: 20; left: 24px; right: 24px; bottom: 28px; height: 62px;
       display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; border-radius: 31px;
-      background: rgba(20, 30, 46, .82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+      background: rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
     }
     .tab { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 27px; font-size: 10px; font-weight: 500; }
@@ -230,7 +242,7 @@
     .dim { position: absolute; inset: 0; z-index: 5; background: rgba(150, 168, 194, .55); opacity: 0; pointer-events: none; transition: opacity .3s; }
     .reasons {
       position: absolute; z-index: 6; left: 0; right: 0; bottom: 92px; padding: 14px 14px 10px;
-      border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 -8px 24px rgba(0, 0, 0, .12);
+      border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: #fff; box-shadow: 0 -8px 24px rgba(0, 0, 0, .12);
       transform: translateY(calc(100% + 100px)); transition: transform .4s cubic-bezier(.32, .72, 0, 1);
     }
     .browser.asking .dim { opacity: 1; pointer-events: auto; }
@@ -249,7 +261,7 @@
 
     .toast {
       position: absolute; z-index: 70; left: 16px; right: 16px; top: 60px; display: flex; align-items: center; gap: 10px;
-      padding: 12px 16px; border-radius: 16px; background: rgba(255, 255, 255, .97); color: #1d1d1f; font-size: 15px; font-weight: 500;
+      padding: 12px 16px; border-radius: var(--r); background: rgba(255, 255, 255, .97); color: #1d1d1f; font-size: 15px; font-weight: 500;
       box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
       transform: translateY(calc(-100% - 90px)); transition: transform .45s cubic-bezier(.32, .72, 0, 1);
     }
@@ -260,7 +272,69 @@
     /* ---------- Around the phone ---------- */
     .help { max-width: 420px; text-align: center; font-size: 14px; line-height: 20px; color: #5b6472; }
     .help p { margin: 0; }
-    .help button { margin-top: 10px; padding: 8px 16px; border-radius: 18px; background: #fff; color: #1b365d; font-weight: 500; box-shadow: 0 0 0 1px #d6dce6; }
+    .help button { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; padding: 8px 16px 8px 13px; border-radius: 18px; background: #fff; color: #1b365d; font-weight: 500; box-shadow: 0 0 0 1px #d6dce6; }
+
+    .help button svg { flex: none; width: 15px; height: 15px; }
+
+    /* ---------- iOS / Android switch + Restart ---------- */
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+    html.embed .controls { margin-top: 0; }
+    .controls button { margin-top: 0; white-space: nowrap; }
+    .os { display: flex; padding: 3px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px #d6dce6; }
+    .help .os button { padding: 5px 13px; border-radius: 15px; background: none; box-shadow: none; color: #5b6472; }
+    .help .os button[aria-pressed="true"] { background: #1b365d; color: #fff; }
+
+    /* Markup that belongs to one platform only */
+    html:not(.android) .only-android, html.android .only-ios { display: none !important; }
+    html.switching *, html.switching *::before { transition: none !important; }
+
+    /* ==========================================================================
+       Android. Layout and content are shared with iOS; only the status bar, navigation
+       bar, tab bar and typeface (Roboto) change. Values from Figma 535:15016.
+       The browser toolbar isn't in Figma; it follows Chrome's custom tab.
+       ========================================================================== */
+    html.android .phone { --font: "Roboto", system-ui, sans-serif; font-family: var(--font); }
+    /* Status bar */
+    html.android .status { height: 52px; padding: 12px 24px 0; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .01em; }
+    html.android .status .levels { width: 46px; }
+    .camera { position: absolute; z-index: 56; top: 18px; left: 50%; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: #000; }
+    .gesture { position: absolute; z-index: 60; bottom: 8px; left: 50%; width: 139px; height: 5px; margin-left: -69.5px; border-radius: 100px; background: #fff; pointer-events: none; transition: opacity .2s .3s; }
+    .phone.in-browser .gesture { opacity: 0; transition: none; } /* app screens only, not in the browser */
+
+    /* Navigation bar (Figma FloProtect file, 3469:19480): round back button and a centred
+       title. Account (3469:19455) has the large left-aligned title instead. */
+    html.android .screen { padding-top: 52px; }
+    html.android .nav { height: 72px; align-items: flex-start; padding-top: 20px; }
+    html.android #settings .nav { height: 64px; }
+    html.android .circle-btn { top: 12px; width: 40px; height: 40px; background: #000; color: #fff; }
+    html.android .circle-btn svg { width: 24px; height: 24px; }
+    html.android .nav h1 { font-size: 20px; line-height: 24px; font-weight: 600; }
+    html.android .large-title { margin-bottom: 36px; font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: 0; }
+    html.android .body { height: calc(100% - 72px); }
+    html.android #settings .body { height: calc(100% - 64px); padding-top: 8px; }
+
+    /* Android tab bar */
+    html.android .tabs {
+      left: 0; right: 0; bottom: 0; height: 104px; grid-auto-rows: 80px; gap: 8px; padding: 0 8px; border-radius: 0;
+      background: rgba(0, 0, 0, .75); -webkit-backdrop-filter: blur(25px); backdrop-filter: blur(25px); box-shadow: none;
+    }
+    html.android .tab { align-content: start; gap: 0; padding-top: 48px; border-radius: 0; color: #c6cbd2; font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: .5px; }
+    html.android .tab::before { content: ""; position: absolute; top: 12px; left: 50%; width: 64px; height: 32px; margin-left: -32px; border-radius: 16px; }
+    html.android .tab svg { position: absolute; top: 16px; left: 50%; margin-left: -12px; }
+    html.android .tab.is-on { background: none; color: #65acff; font-weight: 600; }
+    html.android .tab.is-on::before { background: rgba(101, 172, 255, .3); }
+    html.android .tab em { top: 12px; left: 50%; min-width: 16px; height: 16px; border-radius: 100px; background: #ffa3b2; color: #000; font: 500 11px/16px var(--font); letter-spacing: 0; }
+
+    /* Stripe in a Chrome custom tab: the X returns to the app */
+    .chrome { position: absolute; z-index: 8; top: 0; left: 0; right: 0; height: 108px; padding: 52px 4px 0; display: flex; align-items: center; background: #fff; border-bottom: 1px solid #e3e5e8; color: #1f1f1f; }
+    .chrome button, .chrome .more-btn { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
+    .chrome svg { width: 24px; height: 24px; }
+    .chrome .site { flex: 1; min-width: 0; padding-left: 4px; font-size: 16px; line-height: 21px; }
+    .chrome .site small { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: #5f6368; }
+    .chrome .site small svg { width: 12px; height: 12px; }
+    html.android .page { padding: 104px 22px 48px; }  /* clears the toolbar */
+    html.android .reasons { bottom: 0; padding-bottom: 28px; transform: translateY(calc(100% + 10px)); } /* no bottom bar to sit above */
+    html.android .browser.asking .reasons { transform: none; }
 
     /* Embedded in a case study (index.html?embed): no page colour, no instructions */
     html.embed body { background: transparent; padding: 24px 16px 16px; gap: 32px; align-content: center; }
@@ -268,7 +342,7 @@
     html.embed .help button { margin-top: 0; }
 
     @media (prefers-reduced-motion: reduce) {
-      .screen, .browser, .toast, .dim, .reasons { transition: none; }
+      .screen, .browser, .toast, .dim, .reasons { transition: none !important; }
       .page.is-on { animation: none; }
       .hint::before, .hint::after { animation: none; opacity: 0; }
       .hint-label { animation: none; }
@@ -278,17 +352,34 @@
 <body>
   <div class="device">
     <div class="phone" id="phone">
-      <div class="island"></div>
       <div class="status">
-        <span class="time">9:41</span>
-        <button class="back-app" type="button" data-action="return">◀ Moen Flo</button>
-        <svg viewBox="0 0 72 13" fill="currentColor" aria-hidden="true"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="13" rx="1"/><path d="M33 3.2a9 9 0 0 1 12 0l-1.4 1.5a7 7 0 0 0-9.2 0zM35.4 5.8a5.5 5.5 0 0 1 7.2 0l-1.4 1.5a3.5 3.5 0 0 0-4.4 0zM39 12l-2.2-2.4a3 3 0 0 1 4.4 0z"/><rect x="51" y="1" width="19" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="53" y="3" width="15" height="7" rx="2"/></svg>
+        <span class="time"><span class="only-ios">9:41</span><span class="only-android">9:30</span></span>
+        <button class="back-app only-ios" type="button" data-action="return">◀ Moen Flo</button>
+        <!-- Signal, wifi and battery: exact shapes from the Figma status bar (63:2287) -->
+        <svg class="levels only-ios" viewBox="0 0 78.33 13.67" fill="currentColor" aria-hidden="true">
+          <path transform="translate(0.00 0.56)" fill-rule="evenodd" d="M 19.2 1.2 C 19.2 0.54 18.72 0 18.13 0 L 17.07 0 C 16.48 0 16 0.54 16 1.2 L 16 11.64 C 16 12.31 16.48 12.85 17.07 12.85 L 18.13 12.85 C 18.72 12.85 19.2 12.31 19.2 11.64 L 19.2 1.2 Z M 11.77 2.57 L 12.83 2.57 C 13.42 2.57 13.9 3.12 13.9 3.8 L 13.9 11.61 C 13.9 12.3 13.42 12.85 12.83 12.85 L 11.77 12.85 C 11.18 12.85 10.7 12.3 10.7 11.61 L 10.7 3.8 C 10.7 3.12 11.18 2.57 11.77 2.57 Z M 7.43 5.35 L 6.37 5.35 C 5.78 5.35 5.3 5.91 5.3 6.6 L 5.3 11.6 C 5.3 12.29 5.78 12.85 6.37 12.85 L 7.43 12.85 C 8.02 12.85 8.5 12.29 8.5 11.6 L 8.5 6.6 C 8.5 5.91 8.02 5.35 7.43 5.35 Z M 2.13 7.92 L 1.07 7.92 C 0.48 7.92 0 8.47 0 9.15 L 0 11.62 C 0 12.3 0.48 12.85 1.07 12.85 L 2.13 12.85 C 2.72 12.85 3.2 12.3 3.2 11.62 L 3.2 9.15 C 3.2 8.47 2.72 7.92 2.13 7.92 Z"/>
+          <path transform="translate(26.70 0.67)" fill-rule="evenodd" d="M 8.57 2.59 C 11.06 2.59 13.45 3.56 15.25 5.3 C 15.39 5.43 15.61 5.43 15.74 5.29 L 17.04 3.97 C 17.1 3.9 17.14 3.8 17.14 3.71 C 17.14 3.61 17.1 3.52 17.03 3.45 C 12.3 -1.15 4.84 -1.15 0.11 3.45 C 0.04 3.52 0 3.61 0 3.71 C 0 3.8 0.04 3.9 0.1 3.97 L 1.4 5.29 C 1.54 5.43 1.75 5.43 1.89 5.3 C 3.69 3.56 6.08 2.59 8.57 2.59 Z M 8.57 7.03 C 9.93 7.03 11.23 7.56 12.24 8.54 C 12.38 8.67 12.59 8.67 12.72 8.53 L 14.01 7.14 C 14.08 7.07 14.12 6.97 14.12 6.87 C 14.11 6.77 14.07 6.67 14.01 6.6 C 10.94 3.56 6.2 3.56 3.13 6.6 C 3.06 6.67 3.02 6.77 3.02 6.87 C 3.02 6.97 3.06 7.07 3.13 7.14 L 4.42 8.53 C 4.55 8.67 4.76 8.67 4.9 8.54 C 5.9 7.56 7.21 7.03 8.57 7.03 Z M 11.09 9.96 C 11.09 10.07 11.06 10.18 10.99 10.26 L 8.81 12.84 C 8.75 12.91 8.66 12.96 8.57 12.96 C 8.48 12.96 8.39 12.91 8.33 12.84 L 6.15 10.26 C 6.09 10.18 6.05 10.07 6.05 9.96 C 6.05 9.85 6.09 9.75 6.16 9.67 C 7.55 8.29 9.59 8.29 10.98 9.67 C 11.05 9.75 11.09 9.85 11.09 9.96 Z"/>
+          <rect x="51.50" y=".5" width="24" height="12.67" rx="3.8" fill="none" stroke="currentColor" opacity=".35"/>
+          <path transform="translate(77.00 5.02)" opacity=".4" d="M 0 0 L 0 4.28 C 0.8 3.92 1.33 3.08 1.33 2.14 C 1.33 1.21 0.8 0.36 0 0 Z"/>
+          <rect x="53.00" y="2.10" width="21" height="9.45" rx="2.5"/>
+        </svg>
+        <!-- Wifi, signal and battery: Figma Android status bar (535:15018) -->
+        <svg class="levels only-android" viewBox="0 0 46 17" fill="currentColor" aria-hidden="true">
+          <path transform="translate(0 1.42)" opacity=".1" d="M8.5 0C5.1 0 2.13 1.49 0 3.83L8.5 14.17 17 3.83C14.88 1.49 11.9 0 8.5 0Z"/>
+          <path transform="translate(17.42 1.42)" d="M14.17 0 0 14.17h14.17z"/>
+          <path transform="translate(38 1)" opacity=".3" d="M5.5 0h-3v1.5H1C.45 1.5 0 2 0 2.62v11.26C0 14.5.45 15 1 15h6c.55 0 1-.5 1-1.12V2.63C8 2 7.55 1.5 7 1.5H5.5z"/>
+          <path transform="translate(38 9)" d="M0 0v5.95C0 6.53.45 7 1 7h6c.55 0 1-.47 1-1.05V0z"/>
+        </svg>
       </div>
+
+      <span class="camera only-android"></span>
+      <span class="gesture only-android"></span>
 
       <!-- Account (Settings) -->
       <section class="screen" id="settings" aria-label="Account">
         <div class="nav">
-          <button class="circle-btn" type="button" aria-label="Menu" data-action="na"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
+          <button class="circle-btn only-ios" type="button" aria-label="Menu" data-action="na"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button>
+          <button class="circle-btn only-android" type="button" aria-label="Back" data-action="na"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor"><path transform="translate(4.4 4.4)" d="M3.4 8.57 8.3 13.48C8.5 13.68 8.6 13.91 8.59 14.18 8.58 14.44 8.48 14.67 8.28 14.88 8.08 15.06 7.84 15.15 7.58 15.16 7.31 15.17 7.08 15.08 6.88 14.88L.28 8.28C.18 8.18.1 8.07.06 7.95.02 7.83 0 7.71 0 7.58 0 7.44.02 7.32.06 7.2.1 7.08.18 6.98.28 6.88L6.88.28C7.06.09 7.29 0 7.56 0 7.84 0 8.08.09 8.28.28 8.48.48 8.57.71 8.57.99 8.57 1.26 8.48 1.5 8.28 1.7L3.4 6.58H14.57C14.86 6.58 15.1 6.67 15.29 6.86 15.48 7.05 15.57 7.29 15.57 7.58 15.57 7.86 15.48 8.1 15.29 8.29 15.1 8.48 14.86 8.57 14.57 8.57z"/></svg></button>
         </div>
         <div class="body">
           <h1 class="large-title">Account</h1>
@@ -336,7 +427,7 @@
       <!-- 3. Choose a location -->
       <section class="screen" id="list" data-pos="right" aria-label="Choose a location">
         <div class="nav">
-          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor"><path transform="translate(4.4 4.4)" d="M3.4 8.57 8.3 13.48C8.5 13.68 8.6 13.91 8.59 14.18 8.58 14.44 8.48 14.67 8.28 14.88 8.08 15.06 7.84 15.15 7.58 15.16 7.31 15.17 7.08 15.08 6.88 14.88L.28 8.28C.18 8.18.1 8.07.06 7.95.02 7.83 0 7.71 0 7.58 0 7.44.02 7.32.06 7.2.1 7.08.18 6.98.28 6.88L6.88.28C7.06.09 7.29 0 7.56 0 7.84 0 8.08.09 8.28.28 8.48.48 8.57.71 8.57.99 8.57 1.26 8.48 1.5 8.28 1.7L3.4 6.58H14.57C14.86 6.58 15.1 6.67 15.29 6.86 15.48 7.05 15.57 7.29 15.57 7.58 15.57 7.86 15.48 8.1 15.29 8.29 15.1 8.48 14.86 8.57 14.57 8.57z"/></svg><svg class="only-ios" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
           <h1>FloProtect Subscription</h1>
         </div>
         <div class="body">
@@ -348,7 +439,7 @@
       <!-- 2. Active subscriber -->
       <section class="screen" id="active" data-pos="right" aria-label="Subscription status">
         <div class="nav">
-          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor"><path transform="translate(4.4 4.4)" d="M3.4 8.57 8.3 13.48C8.5 13.68 8.6 13.91 8.59 14.18 8.58 14.44 8.48 14.67 8.28 14.88 8.08 15.06 7.84 15.15 7.58 15.16 7.31 15.17 7.08 15.08 6.88 14.88L.28 8.28C.18 8.18.1 8.07.06 7.95.02 7.83 0 7.71 0 7.58 0 7.44.02 7.32.06 7.2.1 7.08.18 6.98.28 6.88L6.88.28C7.06.09 7.29 0 7.56 0 7.84 0 8.08.09 8.28.28 8.48.48 8.57.71 8.57.99 8.57 1.26 8.48 1.5 8.28 1.7L3.4 6.58H14.57C14.86 6.58 15.1 6.67 15.29 6.86 15.48 7.05 15.57 7.29 15.57 7.58 15.57 7.86 15.48 8.1 15.29 8.29 15.1 8.48 14.86 8.57 14.57 8.57z"/></svg><svg class="only-ios" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
           <h1>FloProtect Subscription</h1>
         </div>
         <div class="body">
@@ -368,7 +459,7 @@
       <!-- 1. Not subscribed yet -->
       <section class="screen" id="inactive" data-pos="right" aria-label="Activate FloProtect">
         <div class="nav">
-          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="circle-btn" type="button" aria-label="Back" data-action="back"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor"><path transform="translate(4.4 4.4)" d="M3.4 8.57 8.3 13.48C8.5 13.68 8.6 13.91 8.59 14.18 8.58 14.44 8.48 14.67 8.28 14.88 8.08 15.06 7.84 15.15 7.58 15.16 7.31 15.17 7.08 15.08 6.88 14.88L.28 8.28C.18 8.18.1 8.07.06 7.95.02 7.83 0 7.71 0 7.58 0 7.44.02 7.32.06 7.2.1 7.08.18 6.98.28 6.88L6.88.28C7.06.09 7.29 0 7.56 0 7.84 0 8.08.09 8.28.28 8.48.48 8.57.71 8.57.99 8.57 1.26 8.48 1.5 8.28 1.7L3.4 6.58H14.57C14.86 6.58 15.1 6.67 15.29 6.86 15.48 7.05 15.57 7.29 15.57 7.58 15.57 7.86 15.48 8.1 15.29 8.29 15.1 8.48 14.86 8.57 14.57 8.57z"/></svg><svg class="only-ios" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
           <h1>FloProtect Subscription</h1>
         </div>
         <div class="body">
@@ -394,11 +485,12 @@
         </div>
       </section>
 
+      <div class="tab-fade only-ios" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <nav class="tabs" aria-label="Tabs">
-        <span class="tab"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 11h2.7v9h5.3v-5.5h3V20h5.3v-9h2.7z"/></svg>Home</span>
-        <span class="tab"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.4c0 2.5 1.3 4.7 3.4 6.2L4.6 21l3.9-2.2c1.1.3 2.3.5 3.5.5 5.5 0 10-3.8 10-8.4S17.5 3 12 3zM7.5 12.6a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4.5 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4.5 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z"/></svg>Support</span>
-        <span class="tab"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-5.5V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5.5L3 18.5V19h18v-.5z"/></svg>Alerts<em>3</em></span>
-        <span class="tab is-on"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21c0-4.4 4-7.5 9-7.5s9 3.1 9 7.5z"/></svg>Account</span>
+        <span class="tab"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><g transform="translate(1.71 2.87)"><path d="M9.7 3.67a.86.86 0 0 1 1.17 0L18 10.27v6.57a2.57 2.57 0 0 1-2.57 2.57H5.14a2.57 2.57 0 0 1-2.57-2.57v-6.57zM4.29 11.02v5.82c0 .48.38.86.85.86h2.57v-5.14c0-.48.39-.86.86-.86H12c.47 0 .86.38.86.86v5.14h2.57c.47 0 .86-.38.86-.86v-5.82l-6.01-5.56z"/><path d="M9.13.45a1.71 1.71 0 0 1 2.31 0l8.85 8.04a.86.86 0 0 1-1.15 1.27l-8.28-7.52a.86.86 0 0 0-1.15 0L1.43 9.76A.86.86 0 0 1 .28 8.49z"/></g></svg><svg class="only-ios" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 11h2.7v9h5.3v-5.5h3V20h5.3v-9h2.7z"/></svg>Home</span>
+        <span class="tab"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><g transform="translate(2.14 2.14)"><path d="M 5.58 8.64 C 6.26 8.64 6.81 9.19 6.81 9.86 C 6.81 10.53 6.26 11.08 5.58 11.08 C 4.91 11.08 4.36 10.53 4.36 9.86 C 4.36 9.19 4.91 8.64 5.58 8.64 Z"/><path d="M 9.86 8.64 C 10.54 8.64 11.08 9.19 11.08 9.86 C 11.08 10.53 10.54 11.08 9.86 11.08 C 9.19 11.08 8.64 10.53 8.64 9.86 C 8.64 9.19 9.19 8.64 9.86 8.64 Z"/><path d="M 14.14 8.64 C 14.81 8.64 15.36 9.19 15.36 9.86 C 15.36 10.53 14.81 11.08 14.14 11.08 C 13.46 11.08 12.92 10.53 12.92 9.86 C 12.92 9.19 13.46 8.64 14.14 8.64 Z"/><path d="M 9.86 0 C 15.31 0 19.72 4.42 19.72 9.86 C 19.72 15.31 15.31 19.72 9.86 19.72 C 9.24 19.72 8.63 19.66 8.04 19.55 C 6.97 19.35 6.1 19 5.45 18.67 C 4.96 18.92 4.36 19.16 3.74 19.34 C 2.87 19.59 1.86 19.77 0.95 19.72 C 0.55 19.7 0.21 19.45 0.07 19.08 C -0.07 18.71 0.01 18.29 0.29 18.02 C 0.69 17.61 1.05 16.93 1.25 16.2 C 1.34 15.84 1.38 15.51 1.38 15.24 C 1.38 14.95 1.33 14.8 1.31 14.75 C 0.48 13.31 0 11.64 0 9.86 C 0 4.42 4.42 0 9.86 0 Z M 9.86 2 C 5.52 2 2 5.52 2 9.86 C 2 11.2 2.34 12.46 2.93 13.56 L 3.06 13.78 L 3.07 13.81 C 3.31 14.26 3.38 14.77 3.38 15.23 C 3.38 15.71 3.31 16.21 3.18 16.7 C 3.11 16.96 3.03 17.22 2.92 17.49 C 3.01 17.46 3.09 17.44 3.18 17.42 C 3.92 17.2 4.55 16.92 4.9 16.69 L 5.02 16.63 C 5.31 16.49 5.66 16.5 5.94 16.67 C 6.47 16.97 7.31 17.38 8.41 17.59 C 8.88 17.68 9.37 17.72 9.86 17.72 C 14.2 17.72 17.72 14.2 17.72 9.86 C 17.72 5.52 14.2 2 9.86 2 Z"/></g></svg><svg class="only-ios" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.8 2 11.4c0 2.5 1.3 4.7 3.4 6.2L4.6 21l3.9-2.2c1.1.3 2.3.5 3.5.5 5.5 0 10-3.8 10-8.4S17.5 3 12 3zM7.5 12.6a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4.5 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6zm4.5 0a1.3 1.3 0 1 1 0-2.6 1.3 1.3 0 0 1 0 2.6z"/></svg>Support</span>
+        <span class="tab"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><g transform="translate(3 2)"><path d="M 12.49 17.5 C 12.09 18.94 10.68 20 9 20 L 8.69 19.99 C 7.15 19.87 5.89 18.85 5.51 17.5 L 12.49 17.5 Z M 13.3 7.5 C 13.3 5.87 12.11 4.34 10.25 3.83 C 9.38 3.6 8.63 3.59 7.75 3.83 C 5.89 4.34 4.7 5.87 4.7 7.5 L 4.7 7.53 C 4.7 9.61 4.61 11.17 4.1 12.41 C 3.87 12.97 3.56 13.44 3.22 13.83 L 14.78 13.83 C 14.44 13.43 14.13 12.97 13.9 12.4 C 13.39 11.15 13.3 9.59 13.3 7.5 Z M 17.99 14.71 C 17.92 15.34 17.35 15.83 16.65 15.83 L 1.35 15.83 C 0.6 15.83 0 15.27 0 14.58 C 0 14.2 0.12 13.94 0.41 13.68 C 2.27 12.22 2.7 11.77 2.7 7.53 L 2.7 7.5 C 2.7 4.85 4.61 2.61 7.22 1.9 C 7.21 1.83 7.2 1.75 7.2 1.67 C 7.2 0.75 8.01 0 9 0 C 9.99 0 10.8 0.75 10.8 1.67 L 10.79 1.79 C 10.79 1.83 10.79 1.86 10.78 1.9 C 13.39 2.61 15.3 4.85 15.3 7.5 L 15.31 8.26 C 15.36 11.82 15.84 12.3 17.59 13.68 C 17.93 13.94 18 14.2 18 14.58 L 17.99 14.71 Z"/></g></svg><svg class="only-ios" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-5.5V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5.5L3 18.5V19h18v-.5z"/></svg>Alerts<em>3</em></span>
+        <span class="tab is-on"><svg class="only-android" viewBox="0 0 24 24" fill="currentColor"><path transform="translate(2 2)" d="M6.47 8.53C5.49 7.55 5 6.38 5 5 5 3.63 5.49 2.45 6.47 1.47 7.45.49 8.63 0 10 0 11.38 0 12.55.49 13.53 1.47 14.51 2.45 15 3.63 15 5 15 6.38 14.51 7.55 13.53 8.53 12.55 9.51 11.38 10 10 10 8.63 10 7.45 9.51 6.47 8.53zM0 17.5V16.5C0 15.79.18 15.14.55 14.55.91 13.95 1.4 13.5 2 13.19 3.29 12.54 4.6 12.06 5.94 11.74 7.27 11.41 8.63 11.25 10 11.25 11.38 11.25 12.73 11.41 14.06 11.74 15.4 12.06 16.71 12.54 18 13.19 18.61 13.5 19.09 13.95 19.45 14.55 19.82 15.14 20 15.79 20 16.5V17.5C20 18.19 19.76 18.78 19.27 19.27 18.78 19.76 18.19 20 17.5 20H2.5C1.81 20 1.22 19.76.73 19.27.24 18.78 0 18.19 0 17.5z"/></svg><svg class="only-ios" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21c0-4.4 4-7.5 9-7.5s9 3.1 9 7.5z"/></svg>Account</span>
       </nav>
 
       <!-- In-app browser: Stripe pages -->
@@ -421,7 +513,13 @@
           <button class="reason" type="button" data-action="reason">Other reason</button>
         </div>
 
-        <div class="safari">
+        <!-- Android: Chrome custom tab toolbar -->
+        <div class="chrome only-android">
+          <button type="button" aria-label="Close and return to Moen Flo" data-action="return"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+          <span class="site">Moen Flo<small><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6A5 5 0 0 0 7 6v2H6a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zM9 6a3 3 0 0 1 6 0v2H9z"/></svg><span data-host>billing.stripe.com</span></small></span>
+          <span class="more-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="18" r="2"/></svg></span>
+        </div>
+        <div class="safari only-ios">
           <button class="round" type="button" aria-label="Back" data-action="page-back"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m10 3-5 5 5 5"/></svg></button>
           <span class="url"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="10" height="7" rx="1"/><path d="M4.5 12h5"/></svg><span data-host>billing.stripe.com</span><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M11.5 7A4.5 4.5 0 1 1 10 3.6M10.5 1.5V4H8"/></svg></span>
           <span class="round" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="12.5" cy="8" r="1.3"/></svg></span>
@@ -434,7 +532,13 @@
 
   <div class="help">
     <p>Start on Account and tap FloProtect Subscription. Active locations open the status card, inactive ones the activate screen. From the status card, Manage Subscription opens Stripe, where you can cancel and then renew.</p>
-    <button type="button" id="reset">Restart Demo</button>
+    <div class="controls">
+      <div class="os" role="group" aria-label="Platform">
+        <button type="button" data-os="ios" aria-pressed="true">iOS</button>
+        <button type="button" data-os="android" aria-pressed="false">Android</button>
+      </div>
+      <button type="button" id="reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Restart Demo</button>
+    </div>
   </div>
 
   <script>
@@ -445,6 +549,7 @@
       { name: "Log Cabin", state: "active", since: new Date(2026, 2, 12) },
     ];
     // state: inactive | active | cancelling (still active until the end of the billing period)
+    const isAndroid = () => document.documentElement.classList.contains("android");
     let locations, current = null, stack = [];
     const phone = document.getElementById("phone");
     const browser = document.getElementById("browser");
@@ -574,7 +679,7 @@
     function goPage(name, replace) {
       if (!replace) pageHistory.push(name); else pageHistory[pageHistory.length - 1] = name;
       browser.querySelectorAll(".page").forEach((p) => p.classList.toggle("is-on", p.dataset.page === name));
-      $("[data-host]").textContent = name === "checkout" ? "checkout.stripe.com" : "billing.stripe.com";
+      document.querySelectorAll("[data-host]").forEach((h) => { h.textContent = name === "checkout" ? "checkout.stripe.com" : "billing.stripe.com"; });
       $('[data-action="page-back"].round').disabled = pageHistory.length < 2;
     }
     function openBrowser(first) {
@@ -603,6 +708,8 @@
     let tour = { started: false, renewed: false, activated: false };
     // Tour order: subscribe as a new user → cancel → back to the app → renew → back to the app.
     // Stripe doesn't deep-link back, so both returns use the top-left "◀ Moen Flo".
+    // On Android there is no "◀ Moen Flo"; you close the custom tab instead.
+    const leaveStripe = () => isAndroid() ? [$(".chrome [data-action=return]"), "corner"] : [$(".status .back-app"), "after"];
     function nextStep() {
       const top = stack[stack.length - 1];
       const l = locations[current];
@@ -612,13 +719,13 @@
         switch (pg.dataset.page) {
           case "billing":
             if (l.state === "cancelling") return [$("[data-action=go-renew]", pg), "btn"];
-            if (tour.renewed) return [$(".status .back-app"), "after"];
+            if (tour.renewed) return leaveStripe();
             return [$("[data-action=go-cancel]", pg), "btn"];
           case "cancel":
-            if (l.state === "cancelling") return [$(".status .back-app"), "after"];
+            if (l.state === "cancelling") return leaveStripe();
             return [$("[data-action=ask-reason]", pg), "btn"];
           case "renew":
-            if (l.state === "active") return [$(".status .back-app"), "after"];
+            if (l.state === "active") return leaveStripe();
             return [$("[data-action=renew]", pg), "btn"];
           case "checkout": return [$("[data-action=subscribe]", pg), "btn"];
         }
@@ -691,6 +798,16 @@
       renderList(); show(); updateHint();
     }
     document.getElementById("reset").addEventListener("click", reset);
+
+    // Switch platform without losing your place in the flow
+    document.querySelectorAll("[data-os]").forEach((b) => b.addEventListener("click", () => {
+      const root = document.documentElement;
+      root.classList.add("switching");
+      root.classList.toggle("android", b.dataset.os === "android");
+      document.querySelectorAll("[data-os]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      updateHint();
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("switching")));
+    }));
     reset();
 
     // Shrink the phone to fit small windows
