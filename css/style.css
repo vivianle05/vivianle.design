@@ -4,6 +4,8 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light; /* always light, even when the device is set to dark */
+
   --bg: #f5f3ee;
   --surface: #ffffff;
   --ink: #141414;
@@ -26,23 +28,6 @@
 }
 
 @media (max-width: 1279px) { :root { --gutter: 16px; } }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121211;
-    --surface: #1b1b1a;
-    --ink: #f1efe9;
-    --muted: #9c988f;
-    --line: #2c2b28;
-    --accent: #ff7a50;
-    --ok: #4cc27c;
-
-    --thumb-1: #26324d;
-    --thumb-2: #4a3326;
-    --thumb-3: #223b2b;
-    --thumb-4: #352b4d;
-  }
-}
 
 /* ---------- Base ---------- */
 
